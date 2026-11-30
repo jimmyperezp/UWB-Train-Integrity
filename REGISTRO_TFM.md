@@ -47,11 +47,13 @@ Rama: `...` · Commits: `abc1234`, `def5678`
 
 ## Correspondencia con la memoria
 
+La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
+
 | Capítulo (Overleaf) | Entradas de este registro | Estado |
 |---|---|---|
-| 3 · Diseño del firmware | 2026-11-06, 2026-11-10/11, 2026-10-26/27 (firmware) | Redactado (2026-11-21) |
+| 3 · Diseño del firmware | 2026-11-06, 2026-11-10/11, 2026-10-26/27 (firmware), 2026-11-26 (licencia) | Redactado (2026-11-21); procedencia y licencia añadidas (2026-11-30) |
 | 4 · Modelo de detección | 2026-11-10 (selección de variables, nieto) | Pendiente: metodología del análisis de variables |
-| 5 · Datos del gemelo digital | 2026-11-09/11 y 2026-11-16/17 (procesado y simulador) | Pendiente (se redacta en la conversación del simulador) |
+| 5 · Datos del gemelo digital | 2026-11-09/11, 2026-11-16/17 y 2026-11-24 (procesado y simulador) | Redactado (2026-11-30, rama `entrega-4` del repositorio de la memoria); pendiente: resultados de las campañas |
 | 6 · Resultados | — | Pendiente: tiempo de ciclo, inferencia, ensayos en placas |
 
 ---
@@ -72,7 +74,7 @@ Rama: `clasificador-estados`
 
 **Verificación.** Solo se han añadido comentarios, dentro del primer bloque de cada fichero. Se ha comprobado con un diff contra los ficheros de Pizzo00 qué ficheros estaban modificados.
 
-**Memoria.** No aplica. La licencia del repositorio está en los pendientes.
+**Memoria.** Capítulo 3, apartado de la librería: procedencia y licencia (2026-11-30). La licencia del repositorio sigue en los pendientes.
 
 ### 2026-11-24 · Adaptador del simulador: medidas directas al hijo y al nieto, y nodos sin responder
 Rama: `clasificador-estados` · Simulador: `Simulador-CARLA`, rama `uwb-pairs`
