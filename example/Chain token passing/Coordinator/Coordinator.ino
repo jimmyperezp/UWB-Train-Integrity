@@ -588,17 +588,18 @@ void transmitUnicast(uint8_t message_type, DW1000Device* explicit_target){
     else if(message_type == MSG_DATA_REPORT_ACK){
 
         DW1000Device* target = explicit_target ? explicit_target : DW1000Ranging.searchDeviceByShortAddHeader(token_target_address);
-        uint8_t data_report_target_address = target->getShortAddressHeader();
+        if(target) 
 
         if(target){
+        
+            uint8_t data_report_target_address = target->getShortAddressHeader();
+            DW1000Ranging.transmitDataReportAck(target);
 
             if(DEBUG_COORDINATOR){
-                    Serial.print("Data report ACK sent to: [");
-                    Serial.print(data_report_target_address,HEX);
-                    Serial.println("] via unicast");
-                }
-
-            DW1000Ranging.transmitDataReportAck(target);
+                Serial.print("Data report ACK sent to: [");
+                Serial.print(data_report_target_address,HEX);
+                Serial.println("] via unicast");
+            }
         }
 
         else{
