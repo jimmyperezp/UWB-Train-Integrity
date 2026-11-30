@@ -402,7 +402,8 @@ void tokenHandoffAck(){
 
     // If code reaches here, the ACK received is valid.    
 
-    Existing_devices[searchDevice(origin_short_addr)].token_handoff_pending = false;
+    int acked_device = searchDevice(origin_short_addr);
+    if(acked_device != -1) Existing_devices[acked_device].token_handoff_pending = false;
     coordinator_son = origin_short_addr; // The node that accepted the token is the first one of the observed chain
     state = WAIT_FOR_RETURN;
 
@@ -653,13 +654,17 @@ void TokenHandoffFailed(){
 
     if(DEBUG_COORDINATOR){
         Serial.print("Token handoff with [");
-        Serial.print(getClosestNodeAddress(),HEX); Serial.println("] FAILED. Retrying token handoff... ");
+        Serial.print(token_target_address,HEX); Serial.println("] FAILED. Trying the next closest node... ");
         
     }
     
     // Set both measure and device as inactive, so that it is not selected again when calling getClosestNodeAddress().
-    Existing_devices[searchDevice(token_target_address)].active = false;
-    measurements[searchMeasure(own_short_addr,token_target_address)].active = false;
+    // The indexes are checked: searchDevice() and searchMeasure() return -1 if not found.
+    int failed_device = searchDevice(token_target_address);
+    if(failed_device != -1) Existing_devices[failed_device].active = false;
+
+    int failed_measure = searchMeasure(own_short_addr,token_target_address);
+    if(failed_measure != -1) measurements[failed_measure].active = false;
     
     
     num_retries = 0;
@@ -704,7 +709,8 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
 
             if(DEBUG_COORDINATOR) Serial.print("\nImplicit ACK! Received data report while waiting for Token Handoff ACK. Proceeding...");
             
-            Existing_devices[searchDevice(reporting_node_short_addr)].token_handoff_pending = false;
+            int reporting_device = searchDevice(reporting_node_short_addr);
+            if(reporting_device != -1) Existing_devices[reporting_device].token_handoff_pending = false;
             coordinator_son = reporting_node_short_addr;
             
             state = WAIT_FOR_RETURN;

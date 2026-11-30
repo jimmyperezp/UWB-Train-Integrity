@@ -440,7 +440,8 @@ void tokenHandoffAck(){
         Serial.println("]. Token handoff completed. ");
     }
 
-    Existing_devices[searchDevice(origin_short_addr)].token_handoff_pending = false;
+    int acked_device = searchDevice(origin_short_addr);
+    if(acked_device != -1) Existing_devices[acked_device].token_handoff_pending = false;
     son_address = origin_short_addr; // The node that accepted the token is my son in this cycle
     i_have_token = false;
     switchToResponder();
@@ -786,14 +787,16 @@ void TokenHandoffFailed(){
 
     if(DEBUG_NODE){
         Serial.print("Token handoff with [");
-        Serial.print(getClosestNodeAddress(),HEX); Serial.println("] FAILED. Retrying token handoff... ");
+        Serial.print(token_target_address,HEX); Serial.println("] FAILED. Trying the next closest node... ");
         
     }
     
     // Set both measure and device as inactive, so that it is not selected again when calling getClosestNodeAddress().
     // The measure must be searched with token_target_address (the node that failed). Using getClosestNodeAddress() here
     // would return the NEXT closest node (the failed one is already inactive) and deactivate the wrong measure.
-    Existing_devices[searchDevice(token_target_address)].active = false;
+    // The indexes are checked: searchDevice() and searchMeasure() return -1 if not found.
+    int failed_device = searchDevice(token_target_address);
+    if(failed_device != -1) Existing_devices[failed_device].active = false;
     int failed_measure = searchMeasure(own_short_addr,token_target_address);
     if(failed_measure != -1) measurements[failed_measure].active = false;
 
@@ -864,7 +867,8 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
 
             }
             //1) Manages tokenHandoffAck flags as if it was received
-            Existing_devices[searchDevice(reporting_node_short_addr)].token_handoff_pending = false;
+            int reporting_device = searchDevice(reporting_node_short_addr);
+            if(reporting_device != -1) Existing_devices[reporting_device].token_handoff_pending = false;
             son_address = reporting_node_short_addr; // The node that accepted the token is my son in this cycle
             i_have_token = false;
             switchToResponder();

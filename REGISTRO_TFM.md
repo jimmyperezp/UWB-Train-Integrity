@@ -62,12 +62,13 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
-### 2026-11-30 · Fase 1 (en curso): filtro de mensajes y comprobación del destino
+### 2026-11-30 · Fase 1 (en curso): filtro de mensajes, punteros e índices comprobados
 Rama: `clasificador-estados` · Commits: `3c927ab`, `18dca06` (Jaime) y la corrección posterior
 
 **Qué.**
 - **F7. Filtro de destino completo.** El filtro "¿es para mí?" de `DW1000Ranging::loop()` incluye ahora todos los mensajes *unicast* con dirección corta: POLL, POLL_ACK, RANGE, RANGE_REPORT, RANGE_FAILED, MODE_SWITCH(_ACK), REQUEST_DATA, DATA_REPORT_ACK, STOP_RANGING(_ACK), TOKEN_HANDOFF(_ACK/_NACK) y DATA_REPORT_MODEL. Antes faltaban POLL_ACK, RANGE_REPORT, RANGE_FAILED, los ACK de MODE_SWITCH y STOP_RANGING y el NACK del testigo, así que un dispositivo podía procesar un mensaje dirigido a otro.
-- **F4 (coordinador).** El ACK del informe ya no usa el puntero `target` antes de comprobar que existe.
+- **F4.** Ya no se usa un puntero antes de comprobar que existe: `target` en el ACK del informe del coordinador y `parent` en el ACK del testigo del nodo (commit `876b2ad`).
+- **F3. Índices −1 comprobados.** `searchDevice()` y `searchMeasure()` devuelven −1 si no encuentran el dispositivo o la medida, y en siete sitios ese valor se usaba directamente como índice. Afectaba al ACK del testigo, al ACK implícito y a `TokenHandoffFailed()`, tanto en el coordinador como en el nodo. Ahora el índice se guarda y solo se usa si no es −1. Con la lógica actual no llegaba a ocurrir, porque `Existing_devices` nunca borra dispositivos y el paso del testigo no se intenta sin un nodo válido. Es una protección frente a cambios futuros: escribir en `Existing_devices[-1]` corrompería otra variable sin dar ningún aviso. Además, el aviso de `TokenHandoffFailed()` imprime ahora `token_target_address` (el nodo que falló), en lugar de volver a llamar a `getClosestNodeAddress()`.
 - **Corrección:** en el filtro faltaba un `||` y sobraba otro al final, así que no compilaba. En el coordinador quedaba un `if(target)` suelto que dejaba sin efecto el `else` del aviso de error.
 
 **Por qué no se filtran BLINK ni RANGING_INIT.** Sus tramas no llevan la dirección corta de destino en los bytes 5–6:
