@@ -35,7 +35,7 @@ byte DW1000RangingClass::_currentShortAddress[2];
 
 DW1000Device 		DW1000RangingClass::_networkDevices[MAX_DEVICES]; //Array of DW1000Devices
 volatile uint8_t 	DW1000RangingClass::_networkDevicesNumber = 0; 	
-int16_t      		DW1000RangingClass::_lastDistantDevice    = 0; 	// Saves the last seen device (used a lot when wanting to see properties of device that spoke to me last).
+int16_t      		DW1000RangingClass::_lastDistantDevice    = -1; 	// Saves the last seen device (used a lot when wanting to see properties of device that spoke to me last).
 byte         		DW1000RangingClass::_lastSentToShortAddress[2]; //Saves the Short Address of the last spoken to device. 
 DW1000Mac    		DW1000RangingClass::_globalMac;
 
@@ -300,6 +300,10 @@ bool DW1000RangingClass::addNetworkDevices(DW1000Device* device) {
 }
 
 void DW1000RangingClass::removeNetworkDevices(int16_t index) {
+	// Keep _lastDistantDevice pointing to the same device after the shift (or to none, if it's the one removed)
+	if(_lastDistantDevice == index) _lastDistantDevice = -1;
+	else if(_lastDistantDevice > index) _lastDistantDevice--;
+
 	//if we have just 1 element
 	if(_networkDevicesNumber == 1) {
 		_networkDevicesNumber = 0;
@@ -354,7 +358,8 @@ DW1000Device* DW1000RangingClass::searchDeviceByShortAddHeader(uint8_t short_add
 
 DW1000Device* DW1000RangingClass::getDistantDevice() {
 	//we get the device which correspond to the message which was sent (need to be filtered by MAC address)
-	
+	// nullptr if there's no valid last sender (none yet, or it was removed from the list)
+	if(_lastDistantDevice < 0 || _lastDistantDevice >= _networkDevicesNumber) return nullptr;
 	return &_networkDevices[_lastDistantDevice];
 	
 }
@@ -570,10 +575,11 @@ void DW1000RangingClass::loop() {
 			_globalMac.decodeShortMACFrame(data, shortAddress); //To extract the shortAddress from the frame data[]
 
 			DW1000Device* requester = searchDistantDevice(shortAddress);
-            if (requester) {
-                requester->noteActivity();
-                _lastDistantDevice = requester->getIndex();
-            }
+			// Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+			// point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+			if(!requester) return;
+			requester->noteActivity();
+			_lastDistantDevice = requester->getIndex();
 
 			int headerLen = _lastFrameWasLong ? LONG_MAC_LEN : SHORT_MAC_LEN;
 			bool toInitiator =  (data[headerLen + 1] == 1);
@@ -592,10 +598,11 @@ void DW1000RangingClass::loop() {
             byte shortAddress[2];
             _globalMac.decodeShortMACFrame(data, shortAddress);
             DW1000Device* ackDevice = searchDistantDevice(shortAddress);
-            if (ackDevice) {
-                _lastDistantDevice = ackDevice->getIndex();
-				ackDevice ->noteActivity();
-            }
+            // Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+            // point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+            if(!ackDevice) return;
+            _lastDistantDevice = ackDevice->getIndex();
+            ackDevice ->noteActivity();
 
             bool isInitiator = data[SHORT_MAC_LEN +1];
             if(_handleModeSwitchAck){
@@ -610,10 +617,11 @@ void DW1000RangingClass::loop() {
 			_globalMac.decodeShortMACFrame(data, shortAddress);
 
 			DW1000Device* ackDevice = searchDistantDevice(shortAddress);
-            if (ackDevice) {
-                _lastDistantDevice = ackDevice->getIndex();
-				ackDevice ->noteActivity();
-            }
+			// Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+			// point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+			if(!ackDevice) return;
+			_lastDistantDevice = ackDevice->getIndex();
+			ackDevice ->noteActivity();
 
 			if(_handleStopRanging){
                 (*_handleStopRanging)();
@@ -625,10 +633,11 @@ void DW1000RangingClass::loop() {
 			byte shortAddress[2];
             _globalMac.decodeShortMACFrame(data, shortAddress);
             DW1000Device* ackDevice = searchDistantDevice(shortAddress);
-            if (ackDevice) {
-                _lastDistantDevice = ackDevice->getIndex();
-				ackDevice ->noteActivity();
-            }
+            // Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+            // point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+            if(!ackDevice) return;
+            _lastDistantDevice = ackDevice->getIndex();
+            ackDevice ->noteActivity();
 
             bool isInitiator = data[SHORT_MAC_LEN +1];
             if(_handleStopRangingAck){
@@ -641,16 +650,17 @@ void DW1000RangingClass::loop() {
 			_globalMac.decodeShortMACFrame(data, shortAddress);
 			uint8_t incoming_cycle_id = data[SHORT_MAC_LEN+1];
 
+			DW1000Device* ackDevice = searchDistantDevice(shortAddress);
+			// Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+			// point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+			if(!ackDevice) return;
+			_lastDistantDevice = ackDevice->getIndex();
+			ackDevice ->noteActivity();
+			ackDevice ->setCycleId(incoming_cycle_id);
+
 			// Type of data report requested by the coordinator (mandatory field of the TOKEN_HANDOFF).
 			// It's taken by this node, and forwarded with its own token.
 			setReportType(data[SHORT_MAC_LEN+2]);
-
-			DW1000Device* ackDevice = searchDistantDevice(shortAddress);
-			if (ackDevice) {
-				_lastDistantDevice = ackDevice->getIndex();
-				ackDevice ->noteActivity();
-				ackDevice ->setCycleId(incoming_cycle_id);
-			}
 
 			/* In the future, this section directly sends the NACK without calling the tokenHandoff Callback.
 			As of now, I still call it to debug & see in the serial monitor how this is handled. 
@@ -683,10 +693,11 @@ void DW1000RangingClass::loop() {
 			byte shortAddress[2];
 			_globalMac.decodeShortMACFrame(data, shortAddress);
 			DW1000Device* ackDevice = searchDistantDevice(shortAddress);
-			if (ackDevice) {
-				_lastDistantDevice = ackDevice->getIndex();
-				ackDevice ->noteActivity();
-			}
+			// Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+			// point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+			if(!ackDevice) return;
+			_lastDistantDevice = ackDevice->getIndex();
+			ackDevice ->noteActivity();
 
 			if(_handleTokenHandoffAck){
 				(*_handleTokenHandoffAck)();
@@ -697,10 +708,11 @@ void DW1000RangingClass::loop() {
 			byte shortAddress[2];
 			_globalMac.decodeShortMACFrame(data, shortAddress);
 			DW1000Device* ackDevice = searchDistantDevice(shortAddress);
-			if (ackDevice) {
-				_lastDistantDevice = ackDevice->getIndex();
-				ackDevice ->noteActivity();
-			}
+			// Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+			// point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+			if(!ackDevice) return;
+			_lastDistantDevice = ackDevice->getIndex();
+			ackDevice ->noteActivity();
 
 			if(_handleTokenHandoffNack){
 				(*_handleTokenHandoffNack)();
@@ -712,7 +724,11 @@ void DW1000RangingClass::loop() {
 			byte shortAddress[2]; //Creates 2 bytes to save 'shortAddress'
 			_globalMac.decodeShortMACFrame(data, shortAddress); //To extract the shortAddress from the frame data[]
 			DW1000Device* req = searchDistantDevice(shortAddress);
-    		if (req){ req->noteActivity(); _lastDistantDevice = req->getIndex();}
+			// Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+			// point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+			if(!req) return;
+			req->noteActivity();
+			_lastDistantDevice = req->getIndex();
 
 			if(_handleDataRequest){
 				(* _handleDataRequest)();
@@ -725,7 +741,11 @@ void DW1000RangingClass::loop() {
 			byte shortAddress[2];
 			_globalMac.decodeShortMACFrame(data, shortAddress);
 			DW1000Device* dev = searchDistantDevice(shortAddress);
-    		if (dev){ dev->noteActivity(); _lastDistantDevice = dev->getIndex();}
+			// Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+			// point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+			if(!dev) return;
+			dev->noteActivity();
+			_lastDistantDevice = dev->getIndex();
 
 			if(_handleModelDataReport){
 				(* _handleModelDataReport)(data);	// The callback reads it with readModelDataReport()
@@ -737,7 +757,11 @@ void DW1000RangingClass::loop() {
 			byte shortAddress[2]; //Creates 2 bytes to save 'shortAddress'
 			_globalMac.decodeShortMACFrame(data, shortAddress); //To extract the shortAddress from the frame data[]
 			DW1000Device* dev = searchDistantDevice(shortAddress);
-			if (dev){ dev->noteActivity(); _lastDistantDevice = dev->getIndex();}
+			// Unknown sender (e.g. removed after INACTIVITY_TIME): the message can't be attributed (getDistantDevice() would
+			// point to the previous sender) nor answered, so it's ignored. The sender retries, and discovery re-adds it.
+			if(!dev) return;
+			dev->noteActivity();
+			_lastDistantDevice = dev->getIndex();
 
 			if(_handleDataReportAck){
 				(* _handleDataReportAck)();

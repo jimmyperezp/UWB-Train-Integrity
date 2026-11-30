@@ -62,6 +62,31 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-11-30 · F8: mensajes de un emisor desconocido y `getDistantDevice()`
+Rama: `clasificador-estados`
+
+**Qué.** Son tres cambios en `DW1000Ranging.cpp`:
+- **Los manejadores ignoran los mensajes cuyo emisor no está en la lista de la librería** (`searchDistantDevice()` devuelve `nullptr`). Son diez: MODE_SWITCH(_ACK), STOP_RANGING(_ACK), TOKEN_HANDOFF(_ACK/_NACK), REQUEST_DATA, DATA_REPORT_MODEL y DATA_REPORT_ACK. En TOKEN_HANDOFF, el tipo de informe solo se toma si el emisor es conocido.
+- **`removeNetworkDevices()` corrige `_lastDistantDevice`** al desplazar la lista. Si se borra el último emisor, pasa a −1; si se borra uno anterior, se le resta 1.
+- **`getDistantDevice()` devuelve `nullptr`** si no hay un último emisor válido. `_lastDistantDevice` empieza en −1, no en 0.
+
+**Por qué.** Antes, si el emisor no estaba en la lista, `_lastDistantDevice` no se actualizaba, pero el callback se llamaba igualmente. El programa recibía como emisor al dispositivo del mensaje anterior, sin ningún aviso. La librería borra de su lista los dispositivos que llevan 6 s sin actividad (`INACTIVITY_TIME`), así que basta con que una placa pase unos segundos sin oír a otra para que pase esto. Por ejemplo, si un nodo recibe el testigo de un padre que ya no está en su lista, guarda como padre al último dispositivo con el que habló y le envía a él el ACK y el informe, y la cadena se corta. Ahora el mensaje se ignora: de todas formas no podía contestarse, porque las respuestas también necesitan al emisor en la lista. El emisor reintenta o lo trata como un fallo de comunicación, y el siguiente descubrimiento lo vuelve a añadir.
+
+**Verificación.**
+- **Compilación:** la librería, el coordinador, el nodo y los tres ejemplos de *1-1 Distance* (que también usan `getDistantDevice()`) compilan en PC.
+- **Prueba en PC con una trama simulada:** un TOKEN_HANDOFF llega por el SPI simulado del DW1000.
+
+  | Caso | Versión anterior | Versión nueva |
+  |---|---|---|
+  | Emisor desconocido, cuando el último mensaje era de W1 | Callback llamado, `getDistantDevice()` = W1 | Callback no llamado |
+  | Emisor conocido (C1) | `getDistantDevice()` = C1 | `getDistantDevice()` = C1 |
+  | Se borra el primer dispositivo y el último emisor era W2 | — | Sigue apuntando a W2 |
+  | Se borra el propio último emisor | — | `nullptr` |
+
+- **Pendiente:** en las placas, el funcionamiento normal no debe cambiar.
+
+**Memoria.** No aplica (corrección de robustez).
+
 ### 2026-11-30 · Fase 1 (cerrada): corrección de fallos de la librería y de los programas
 Rama: `clasificador-estados` · Commits: `18dca06`, `869fc1a`, `3c927ab`, `876b2ad`, `cb2196a`, `8c74efc` y la corrección final
 
