@@ -538,10 +538,9 @@ void DW1000RangingClass::loop() {
 
 			messageType == TOKEN_HANDOFF|| 
 			messageType == TOKEN_HANDOFF_ACK ||
-			messageType == TOKEN_HANDOFF_NACK
-			
-			messageType == DATA_REPORT_MODEL || 
-			
+			messageType == TOKEN_HANDOFF_NACK ||
+
+			messageType == DATA_REPORT_MODEL
 			) {
 
 			bool is_broadcast = (data[5] == 0xFF && data[6] == 0xFF);

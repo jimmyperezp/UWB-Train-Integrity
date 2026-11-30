@@ -62,6 +62,24 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-11-30 · Fase 1 (en curso): filtro de mensajes y comprobación del destino
+Rama: `clasificador-estados` · Commits: `3c927ab`, `18dca06` (Jaime) y la corrección posterior
+
+**Qué.**
+- **F7. Filtro de destino completo.** El filtro "¿es para mí?" de `DW1000Ranging::loop()` incluye ahora todos los mensajes *unicast* con dirección corta: POLL, POLL_ACK, RANGE, RANGE_REPORT, RANGE_FAILED, MODE_SWITCH(_ACK), REQUEST_DATA, DATA_REPORT_ACK, STOP_RANGING(_ACK), TOKEN_HANDOFF(_ACK/_NACK) y DATA_REPORT_MODEL. Antes faltaban POLL_ACK, RANGE_REPORT, RANGE_FAILED, los ACK de MODE_SWITCH y STOP_RANGING y el NACK del testigo, así que un dispositivo podía procesar un mensaje dirigido a otro.
+- **F4 (coordinador).** El ACK del informe ya no usa el puntero `target` antes de comprobar que existe.
+- **Corrección:** en el filtro faltaba un `||` y sobraba otro al final, así que no compilaba. En el coordinador quedaba un `if(target)` suelto que dejaba sin efecto el `else` del aviso de error.
+
+**Por qué no se filtran BLINK ni RANGING_INIT.** Sus tramas no llevan la dirección corta de destino en los bytes 5–6:
+- El BLINK es de difusión y no tiene campo de destino; esos bytes son parte de la dirección larga del emisor.
+- El RANGING_INIT usa la trama larga, con la dirección de destino de 8 bytes en los bytes 5–12.
+
+Aplicarles el filtro de dirección corta los descartaría al azar.
+
+**Verificación.** La librería (`DW1000Ranging.cpp`), el coordinador y el nodo se han compilado en PC con sustitutos de Arduino y de ArduinoJson. La versión anterior a la corrección daba un error de compilación en la línea del filtro. Queda probarlo en las placas.
+
+**Memoria.** No aplica (corrección de robustez).
+
 ### 2026-11-26 · Cabeceras de licencia restauradas en la librería
 Rama: `clasificador-estados`
 

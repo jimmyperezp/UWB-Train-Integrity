@@ -588,10 +588,9 @@ void transmitUnicast(uint8_t message_type, DW1000Device* explicit_target){
     else if(message_type == MSG_DATA_REPORT_ACK){
 
         DW1000Device* target = explicit_target ? explicit_target : DW1000Ranging.searchDeviceByShortAddHeader(token_target_address);
-        if(target) 
 
         if(target){
-        
+
             uint8_t data_report_target_address = target->getShortAddressHeader();
             DW1000Ranging.transmitDataReportAck(target);
 
