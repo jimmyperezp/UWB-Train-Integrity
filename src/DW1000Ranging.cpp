@@ -520,7 +520,29 @@ void DW1000RangingClass::loop() {
 		
 		int messageType = detectMessageType(data); //Extracts message type from the data buffer.
 		
-		if (messageType == MODE_SWITCH || messageType == REQUEST_DATA || messageType == DATA_REPORT_ACK || messageType == DATA_REPORT_MODEL || messageType == STOP_RANGING || messageType == POLL || messageType == RANGE || messageType == TOKEN_HANDOFF|| messageType == TOKEN_HANDOFF_ACK) {
+		if (
+			messageType == POLL ||
+			messageType == POLL_ACK || 
+			messageType == RANGE ||
+			messageType == RANGE_REPORT ||
+			messageType == RANGE_FAILED ||
+			
+			messageType == MODE_SWITCH ||
+			messageType == MODE_SWITCH_ACK ||
+
+			messageType == REQUEST_DATA || 
+			messageType == DATA_REPORT_ACK || 
+
+			messageType == STOP_RANGING || 
+			messageType == STOP_RANGING_ACK ||
+
+			messageType == TOKEN_HANDOFF|| 
+			messageType == TOKEN_HANDOFF_ACK ||
+			messageType == TOKEN_HANDOFF_NACK
+			
+			messageType == DATA_REPORT_MODEL || 
+			
+			) {
 
 			bool is_broadcast = (data[5] == 0xFF && data[6] == 0xFF);
             bool is_for_me = (data[6] == _currentShortAddress[0] && data[5] == _currentShortAddress[1]);
