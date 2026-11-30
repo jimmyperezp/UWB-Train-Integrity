@@ -62,14 +62,24 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
-### 2026-11-30 · Fase 1 (en curso): filtro de mensajes, punteros e índices comprobados
-Rama: `clasificador-estados` · Commits: `3c927ab`, `18dca06` (Jaime) y la corrección posterior
+### 2026-11-30 · Fase 1 (cerrada): corrección de fallos de la librería y de los programas
+Rama: `clasificador-estados` · Commits: `18dca06`, `869fc1a`, `3c927ab`, `876b2ad`, `cb2196a`, `8c74efc` y la corrección final
 
 **Qué.**
 - **F7. Filtro de destino completo.** El filtro "¿es para mí?" de `DW1000Ranging::loop()` incluye ahora todos los mensajes *unicast* con dirección corta: POLL, POLL_ACK, RANGE, RANGE_REPORT, RANGE_FAILED, MODE_SWITCH(_ACK), REQUEST_DATA, DATA_REPORT_ACK, STOP_RANGING(_ACK), TOKEN_HANDOFF(_ACK/_NACK) y DATA_REPORT_MODEL. Antes faltaban POLL_ACK, RANGE_REPORT, RANGE_FAILED, los ACK de MODE_SWITCH y STOP_RANGING y el NACK del testigo, así que un dispositivo podía procesar un mensaje dirigido a otro.
 - **F4.** Ya no se usa un puntero antes de comprobar que existe: `target` en el ACK del informe del coordinador y `parent` en el ACK del testigo del nodo (commit `876b2ad`).
 - **F3. Índices −1 comprobados.** `searchDevice()` y `searchMeasure()` devuelven −1 si no encuentran el dispositivo o la medida, y en siete sitios ese valor se usaba directamente como índice. Afectaba al ACK del testigo, al ACK implícito y a `TokenHandoffFailed()`, tanto en el coordinador como en el nodo. Ahora el índice se guarda y solo se usa si no es −1. Con la lógica actual no llegaba a ocurrir, porque `Existing_devices` nunca borra dispositivos y el paso del testigo no se intenta sin un nodo válido. Es una protección frente a cambios futuros: escribir en `Existing_devices[-1]` corrompería otra variable sin dar ningún aviso. Además, el aviso de `TokenHandoffFailed()` imprime ahora `token_target_address` (el nodo que falló), en lugar de volver a llamar a `getClosestNodeAddress()`.
-- **Corrección:** en el filtro faltaba un `||` y sobraba otro al final, así que no compilaba. En el coordinador quedaba un `if(target)` suelto que dejaba sin efecto el `else` del aviso de error.
+- **F2. La radio vuelve a escuchar tras el vigilante de transmisión.** Si una transmisión no se confirma en `TX_WATCHDOG_TIMEOUT` (150 ms, ahora como constante en `DW1000Ranging.h`), el vigilante hace `DW1000.idle()`, que apaga la radio, y ahora llama además a `receiver()`. Antes nadie la volvía a poner en recepción: un iniciador quedaba sordo hasta su siguiente envío, y un *responder* hasta 3 s, hasta el `resetInactive()` de `DEFAULT_RESET_PERIOD`. Para el resto de la cadena eso era un nodo que no respondía durante unos 3 ciclos. Hay dos casos en que salta el vigilante:
+  - una transmisión retardada que sale tarde, donde `idle()` es necesario para cancelarla;
+  - una confirmación de envío perdida. Aquí la radio ya escuchaba y era el propio `idle()` el que la dejaba sorda.
+- **Tabla de referencias llena.** `updateLinkReference()` avisa por el puerto serie ("ERROR: References table full") si una pareja de la composición no tiene hueco en la tabla. Antes se quedaba sin referencia en silencio. `MAX_LINK_REFS` sigue en 12: caben trenes de hasta 7 dispositivos (11 parejas). Con 8 se queda fuera la última pareja a dos saltos, que no usa el modelo de 5 posiciones, y el aviso sale en cada ciclo.
+- **Correcciones de compilación:**
+  - En el filtro faltaba un `||` y sobraba otro al final.
+  - En el coordinador quedaba un `if(target)` suelto que dejaba sin efecto el `else` del aviso de error.
+  - En `updateLinkReference()` faltaba la llave de cierre del aviso.
+- **Descartado:**
+  - **F9 (distancias negativas a 0).** Se mantiene el valor absoluto, por decisión propia. La medida TWR no tiene signo según la orientación: los negativos solo aparecen a muy corta distancia, por ruido o por la calibración del retardo de antena.
+  - **Línea `TIMING:`.** Se deja para más adelante; por ahora no se añaden salidas nuevas.
 
 **Por qué no se filtran BLINK ni RANGING_INIT.** Sus tramas no llevan la dirección corta de destino en los bytes 5–6:
 - El BLINK es de difusión y no tiene campo de destino; esos bytes son parte de la dirección larga del emisor.
@@ -77,7 +87,13 @@ Rama: `clasificador-estados` · Commits: `3c927ab`, `18dca06` (Jaime) y la corre
 
 Aplicarles el filtro de dirección corta los descartaría al azar.
 
-**Verificación.** La librería (`DW1000Ranging.cpp`), el coordinador y el nodo se han compilado en PC con sustitutos de Arduino y de ArduinoJson. La versión anterior a la corrección daba un error de compilación en la línea del filtro. Queda probarlo en las placas.
+**Verificación.**
+- La librería (`DW1000Ranging.cpp`), el coordinador con sus módulos y el nodo compilan en PC con sustitutos de Arduino y de ArduinoJson. Las versiones anteriores a las correcciones no compilaban.
+- La tabla de referencias se probó en PC con trenes de 5, 7, 8 y 10 dispositivos tras 40 ciclos:
+  - con 5 y 7, todas las parejas tienen referencia;
+  - con 8, queda sin hueco W5–W7;
+  - con 10, quedan sin hueco las 5 últimas parejas a dos saltos.
+- Queda probar en las placas que el comportamiento normal no cambia: ciclos completos y, al apagar un nodo, paso del testigo al siguiente más cercano.
 
 **Memoria.** No aplica (corrección de robustez).
 
@@ -253,19 +269,18 @@ Estimaciones a partir del código, sin medir:
 - **`DEFAULT_REPLY_DELAY_TIME` (8 ms).** Probablemente sobredimensionado.
 - **Hipótesis por comprobar.** Los nodos hacen poll a los dispositivos anteriores de la cadena, que tienen el ranging apagado. `PollUnicastFailed()` no los marca como inactivos, así que cada uno podría costar 5 × 50 ms, salvo que los frene el borrado por inactividad de la librería (3 s).
 
-**Plan propuesto:**
-1. `TIMING_OUTPUT` con la duración y los reintentos de cada fase.
-2. Medida de referencia con las salidas desactivadas.
-3. Quitar los `delay(10)`.
-4. Bajar el retardo de respuesta.
-5. Decidir qué se hace con el descubrimiento.
+**Plan propuesto** (la línea `TIMING:` queda descartada por ahora; la duración del ciclo ya sale en `cycle_duration_ms` de la fila `RAW_DATA`):
+1. Medida de referencia de `cycle_duration_ms` con la depuración desactivada.
+2. Quitar los `delay(10)`.
+3. Bajar el retardo de respuesta, y enviar sin retardo POLL_ACK y RANGE_REPORT.
+4. Decidir qué se hace con el descubrimiento.
 
 ### Protocolo
 - **Cascada de timeouts.** Todos los nodos esperan el informe de su hijo con el mismo plazo (2500 ms), y el padre empieza a esperar antes que el hijo. Si falla un nodo profundo, vence antes el plazo del primer nodo, y al coordinador solo llega el bloque de W1: la línea se corta casi en la cabeza, no en el punto del fallo. Opciones: un plazo que dependa de la profundidad del nodo, o informes parciales.
 - **Bits de estado en el byte de control.** Por ejemplo: cola por tiempo agotado, IMU no válida.
 
 ### Coordinador y modelo
-- `MAX_LINK_REFS` → `2*MAX_DEVICES+4`: con 12 no basta a partir de 8 dispositivos.
+- `MAX_LINK_REFS`: con 12 caben trenes de hasta 7 dispositivos; para 8 o más, `(2*MAX_CHAIN_LENGTH - 3 + 4)`. Ahora avisa si se llena.
 - **Aviso de predicción provisional.** Contar solo las parejas en calibración (0 < `num_samples` < 30) e ignorar las que nunca se han visto.
 - **`encodeDistance()` trunca en vez de redondear.** Sesgo medio de unos −0,5 cm. El simulador da las distancias sin cuantizar a cm.
 - **Despliegue del modelo.** Desplegarlo cuando esté reentrenado (`AI_DEPLOYMENT`) y **medir el tiempo de inferencia en las placas** (encargo del tutor).
