@@ -62,6 +62,31 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-11-30 · F6: el tiempo máximo del turno cierra la fase de medida en vez de cortar el turno
+Rama: `clasificador-estados`
+
+**Qué.** Afecta solo a `Node.ino`:
+- **`INITIATOR_TIMEOUT` pasa de 500 a 1500 ms.** Se mantiene el nombre.
+- **Al superarse, ya no se llama a `switchToResponder()`.** Si el nodo está en `DISCOVERY`, `RANGING` o `WAIT_FOR_RANGE`, se llama a la nueva `closeRangingPhase()`. Esta función abandona la medida en curso (`range_pending`), pone a `false` `_wait_for_range`, `_ranging` y `_discovery`, y pasa a `TOKEN_HANDOFF_STATE`. Ese estado elige el nodo más cercano entre los ya medidos; si no hay ninguno, el nodo actúa como cola.
+- **En el resto de estados no hace nada:** ya terminan por sus propios reintentos o tiempos de espera.
+- **El cambio a *responder*** lo sigue haciendo el flujo normal: con el ACK del testigo, o en `IDLE` si el nodo ha sido la cola.
+
+**Por qué.** Antes, con 500 ms, el límite saltaba en ciclos normales. Un turno con descubrimiento son unos 400 ms, y un solo dispositivo que no respondiera añadía 250 ms. Al saltar, el nodo pasaba a *responder* a mitad de las medidas, pero su máquina de estados seguía midiendo. La librería solo procesa los POLL_ACK como iniciador, así que ninguna medida se completaba, el nodo se declaraba cola y **la cadena se cortaba en él**: los vagones de detrás no informaban en ese ciclo. Ahora el turno nunca se corta a mitad; como mucho, el testigo pasa con las medidas que ya hay. Los 1500 ms quedan por debajo de los 2500 ms que espera el padre (`WAITING_RETURN_TIME`). Se revisarán junto con F5.
+
+**Verificación.** El nodo compila en PC. Se ha probado la máquina de estados de `Node.ino` en PC con un reloj simulado, en un turno que empezó en t = 0:
+
+| Situación | Versión anterior | Versión nueva |
+|---|---|---|
+| t = 600 ms, esperando una medida | Pasa a *responder* y sigue esperando la medida, que ya no puede completar | Sigue midiendo |
+| t = 1400 ms, esperando una medida | Igual que arriba | Sigue midiendo |
+| t = 1600 ms, sin ningún nodo medido | — | Pasa a `RETURN_TO_PARENT` (cola) |
+| t = 1600 ms, con W2 medido | — | Pasa el testigo a W2 (`WAIT_TOKEN_HANDOFF_ACK`) |
+| t = 1600 ms, esperando el ACK del testigo | — | No se toca |
+
+**Pendiente en placas:** en los ciclos con descubrimiento no debe aparecer el aviso. Con un nodo apagado, la cadena debe seguir informando.
+
+**Memoria.** Capítulo 3, sección del protocolo: el límite de tiempo del turno, cuando se describa el protocolo con más detalle (por ahora no se menciona).
+
 ### 2026-11-30 · F8: mensajes de un emisor desconocido y `getDistantDevice()`
 Rama: `clasificador-estados`
 
