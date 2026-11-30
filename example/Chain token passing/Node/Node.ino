@@ -667,18 +667,17 @@ void transmitUnicast(uint8_t message_type,DW1000Device* explicit_target){
 
         DW1000Device* parent = explicit_target ? explicit_target : DW1000Ranging.searchDeviceByShortAddHeader(parent_address);
 
-        parent_address = parent->getShortAddressHeader(); //updates parent address in case it receives an explicit target different from the parent previously saved.
-
+        
         if(parent){
+
+            parent_address = parent->getShortAddressHeader(); //updates parent address in case it receives an explicit target different from the parent previously saved.
+            DW1000Ranging.transmitTokenHandoffAck(parent);
 
             if(DEBUG_NODE){
                     Serial.print("Token Handoff ACK sent to: [");
                     Serial.print(parent_address,HEX);
                     Serial.println("] via unicast");
-                }
-
-            DW1000Ranging.transmitTokenHandoffAck(parent);
-                    
+                }            
         }
 
         else{
