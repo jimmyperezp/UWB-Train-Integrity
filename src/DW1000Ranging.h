@@ -77,6 +77,7 @@
 #define DEFAULT_RESET_PERIOD 3000 		// [mS]
 #define DEFAULT_REPLY_DELAY_TIME 8000 	// [uS]
 #define DEFAULT_TIMER_DELAY 80			// [mS]
+#define TX_WATCHDOG_TIMEOUT 150 		// [mS]. Used to check if a transmision is stuck for more than this period.
 
 // Struct to handle the known measurements among the system's devices. Each device locally creates an array of this struct to save its measurements.
 struct Measurement {

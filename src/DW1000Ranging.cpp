@@ -430,9 +430,10 @@ void DW1000RangingClass::loop() {
 		timerTick();
 	}
 	if(_is_transmitting){
-		if(current_time - _tx_start_time > 150){
+		if(current_time - _tx_start_time > TX_WATCHDOG_TIMEOUT){
 			_is_transmitting = false;
 			DW1000.idle();
+			receiver();
 		}
 	}
 	if(_sentAck) {
