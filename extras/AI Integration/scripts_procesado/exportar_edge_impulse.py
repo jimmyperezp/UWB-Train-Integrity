@@ -65,8 +65,28 @@ from formato_crudo import COL_CICLO, COL_TIEMPO, MARCA_DESDE_CICLO, MARCA_FASE
 
 # ============================== CONFIGURACIÓN ==============================
 
-ORIGEN = 'PLACAS'           # 'PLACAS' o 'SIMULADOR'
-ENSAYOS = 'TODOS'           # Lista de ensayos a exportar, p. ej. ['prueba_04'], o 'TODOS' (todos los del registro)
+ORIGEN = 'SIMULADOR'           # 'PLACAS' o 'SIMULADOR'
+# ENSAYOS = ['ensayo_inicial_v2']          # Lista de ensayos a exportar, p. ej. ['prueba_04'], o 'TODOS' (todos los del registro)
+ENSAYOS =  [
+    "batch1_nominal0_r1",
+    "batch1_nominal0_r2",
+    "batch1_nominal0_red_r1",
+    "batch1_nominal0_red_r2",
+    "batch1_nominal_r1",
+    "batch1_nominal_r2",
+    "batch1_nominal_r3",
+    "batch1_nominal_r4",
+    "batch1_nominal_red_r1",
+    "batch1_nominal_red_r2",
+    "batch1_nominal_red_r3",
+    "batch1_nominal_red_r4",
+    "batch1_brk_50s",
+    "batch1_brk_50s_red",
+    "batch1_brk_100s",
+    "batch1_brk_100s_red",
+    "batch1_spd_15",
+    "batch1_spd_15_red"
+  ]
 
 # ===========================================================================
 
