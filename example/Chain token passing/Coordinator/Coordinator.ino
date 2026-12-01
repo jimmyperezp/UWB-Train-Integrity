@@ -25,7 +25,11 @@ const uint8_t PIN_SS = 4;   // spi select pin
 #define RAW_DATA_OUTPUT true        // Prints every cycle a CSV row ("RAW_DATA:"). The python script will read it & build the CSVs
 #define FEATURES_OUTPUT false       // Shows the values that will "enter" the TinyML model. Not very useful
 #define AI_DEPLOYMENT false         // Runs the TinyML model every cycle (src/tinyML_inferencing.h) and shows the predicted train status
-                                    
+                         
+#if AI_DEPLOYMENT
+    #include <detecci_n_de_estados_inferencing.h>
+#endif
+
 #define REPORT_TYPE DATA_REPORT_MODEL
 //Type of data report expected. Possible modes are: 
 // DATA_REPORT_MODEL (values needed by the TinyML model)
@@ -883,67 +887,69 @@ void showRXDistData(){
 
 void showAIPrediction(){
 
-    // Runs the model with this cycle's 25 features (model_features, computed in processCycle()).
-    // The standard scaler normalization trained in Edge Impulse is part of the exported model:
-    // the features are passed exactly as they are computed, like in the training CSVs.
+    #if AI_DEPLOYMENT
+        // Runs the model with this cycle's 25 features (model_features, computed in processCycle()).
+        // The standard scaler normalization trained in Edge Impulse is part of the exported model:
+        // the features are passed exactly as they are computed, like in the training CSVs.
 
-    static bool size_checked = false, size_ok = false;
-    if(!size_checked){
-        size_checked = true;
-        size_ok = (EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE == NUM_FEATURES);
-        Serial.print("AI model: \""); Serial.print(EI_CLASSIFIER_PROJECT_NAME);
-        Serial.print("\" (project "); Serial.print(EI_CLASSIFIER_PROJECT_ID);
-        Serial.print(", deploy v"); Serial.print(EI_CLASSIFIER_PROJECT_DEPLOY_VERSION);
-        Serial.print("). Inputs expected: "); Serial.print(EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE);
-        Serial.print(" | computed: "); Serial.println(NUM_FEATURES);
-        if(!size_ok) Serial.println("ERROR: the model in src/ doesn't match the 25 features. Predictions disabled.");
-    }
-    if(!size_ok) return;
-
-    signal_t signal;
-    int err = numpy::signal_from_buffer(model_features, EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE, &signal);
-    if(err != 0){
-        Serial.println("ERROR: the signal for the model couldn't be created");
-        return;
-    }
-
-    ei_impulse_result_t result = {0};
-    unsigned long start_us = micros();
-    EI_IMPULSE_ERROR ei_err = run_classifier(&signal, &result, false);
-    unsigned long inference_us = micros() - start_us;
-
-    if(ei_err != EI_IMPULSE_OK){
-        Serial.print("ERROR: run_classifier failed ("); Serial.print((int)ei_err); Serial.println(")");
-        return;
-    }
-
-    // Winning class. Below the confidence threshold set in Edge Impulse, it is reported as UNCERTAIN
-    size_t best = 0;
-    for(size_t i = 1; i < EI_CLASSIFIER_LABEL_COUNT; i++){
-        if(result.classification[i].value > result.classification[best].value) best = i;
-    }
-    bool confident = result.classification[best].value >= EI_CLASSIFIER_THRESHOLD;
-
-    // While a reference of the model's links or two-hop pairs is still calibrating, the deviations aren't final yet
-    bool calibrating = false;
-    for(int step = 1; step <= 2; step++){                       // step 1: links (i, i+1); step 2: pairs (i, i+2)
-        for(int i = 0; i + step < RAW_VEHICLES; i++){
-            if(!cycle_row.position_used[i] || !cycle_row.position_used[i+step]){ calibrating = true; continue; }
-            LinkReference* ref = findLinkReference(link_references, cycle_row.ids[i], cycle_row.ids[i+step]);
-            if(ref == nullptr || !ref->fixed) calibrating = true;
+        static bool size_checked = false, size_ok = false;
+        if(!size_checked){
+            size_checked = true;
+            size_ok = (EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE == NUM_FEATURES);
+            Serial.print("AI model: \""); Serial.print(EI_CLASSIFIER_PROJECT_NAME);
+            Serial.print("\" (project "); Serial.print(EI_CLASSIFIER_PROJECT_ID);
+            Serial.print(", deploy v"); Serial.print(EI_CLASSIFIER_PROJECT_DEPLOY_VERSION);
+            Serial.print("). Inputs expected: "); Serial.print(EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE);
+            Serial.print(" | computed: "); Serial.println(NUM_FEATURES);
+            if(!size_ok) Serial.println("ERROR: the model in src/ doesn't match the 25 features. Predictions disabled.");
         }
-    }
+        if(!size_ok) return;
 
-    Serial.print("AI_PREDICTION: cycle "); Serial.print(cycle_row.cycle);
-    Serial.print(" | "); Serial.print(confident ? result.classification[best].label : "UNCERTAIN");
-    Serial.print(" |");
-    for(size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++){
-        Serial.print(" "); Serial.print(result.classification[i].label); Serial.print(" ");
-        Serial.print(result.classification[i].value * 100.0f, 1); Serial.print("%");
-    }
-    Serial.print(" | inference "); Serial.print(inference_us / 1000.0f, 2); Serial.print(" ms");
-    if(calibrating) Serial.print(" | provisional (references calibrating or composition incomplete)");
-    Serial.println();
+        signal_t signal;
+        int err = numpy::signal_from_buffer(model_features, EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE, &signal);
+        if(err != 0){
+            Serial.println("ERROR: the signal for the model couldn't be created");
+            return;
+        }
+
+        ei_impulse_result_t result = {0};
+        unsigned long start_us = micros();
+        EI_IMPULSE_ERROR ei_err = run_classifier(&signal, &result, false);
+        unsigned long inference_us = micros() - start_us;
+
+        if(ei_err != EI_IMPULSE_OK){
+            Serial.print("ERROR: run_classifier failed ("); Serial.print((int)ei_err); Serial.println(")");
+            return;
+        }
+
+        // Winning class. Below the confidence threshold set in Edge Impulse, it is reported as UNCERTAIN
+        size_t best = 0;
+        for(size_t i = 1; i < EI_CLASSIFIER_LABEL_COUNT; i++){
+            if(result.classification[i].value > result.classification[best].value) best = i;
+        }
+        bool confident = result.classification[best].value >= EI_CLASSIFIER_THRESHOLD;
+
+        // While a reference of the model's links or two-hop pairs is still calibrating, the deviations aren't final yet
+        bool calibrating = false;
+        for(int step = 1; step <= 2; step++){                       // step 1: links (i, i+1); step 2: pairs (i, i+2)
+            for(int i = 0; i + step < RAW_VEHICLES; i++){
+                if(!cycle_row.position_used[i] || !cycle_row.position_used[i+step]){ calibrating = true; continue; }
+                LinkReference* ref = findLinkReference(link_references, cycle_row.ids[i], cycle_row.ids[i+step]);
+                if(ref == nullptr || !ref->fixed) calibrating = true;
+            }
+        }
+
+        Serial.print("AI_PREDICTION: cycle "); Serial.print(cycle_row.cycle);
+        Serial.print(" | "); Serial.print(confident ? result.classification[best].label : "UNCERTAIN");
+        Serial.print(" |");
+        for(size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++){
+            Serial.print(" "); Serial.print(result.classification[i].label); Serial.print(" ");
+            Serial.print(result.classification[i].value * 100.0f, 1); Serial.print("%");
+        }
+        Serial.print(" | inference "); Serial.print(inference_us / 1000.0f, 2); Serial.print(" ms");
+        if(calibrating) Serial.print(" | provisional (references calibrating or composition incomplete)");
+        Serial.println();
+    #endif
 }
 
 
