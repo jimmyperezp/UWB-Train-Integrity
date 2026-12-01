@@ -7,7 +7,6 @@
 #include "composition.h"
 #include "link_references.h"
 #include "model_features.h"
-#include "tinyML_inferencing.h"
 
 #define SPI_SCK 18
 #define SPI_MISO 19
