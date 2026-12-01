@@ -131,6 +131,7 @@ A reference is kept for **every pair of devices** of the composition: each link 
 - After 30 measures, the reference is **fixed** and never changes again.
 - References are stored **by pair of devices**, not by position. If the composition changes, the pairs that still exist keep their reference, and only the new ones calibrate.
 - For every pair, the module also counts how many consecutive cycles it has gone unseen (`unseen_cycles`, capped at `UNSEEN_CYCLES_CAP` = 10), another input of the model.
+- **Observed pairs outside the composition** (e.g. a new device, or one that replaces another, while the change isn't adopted): their references are calibrated too, with the same rules, and they're shown in the LINKS section under *Not in composition*. They **don't enter the model** (its inputs only come from the stored composition), but if the change is adopted they arrive already calibrated. When the table is full, their slots are the first ones to be reused.
 
 The same calibration is applied by the Python scripts that build the training datasets (*extras/AI Integration*), so the model receives the same values on the board as in training.
 
@@ -153,7 +154,7 @@ With `AI_DEPLOYMENT` enabled, the coordinator runs the model with these inputs e
 **Order of each cycle** (`processCycle()`, at the end of the cycle):
 
 1. Composition: build the observed chain and update the stored composition.
-2. References: update the reference and `unseen_cycles` of every pair of the composition.
+2. References: update the reference and `unseen_cycles` of every pair of the composition, and the references of the observed pairs that aren't in it.
 3. Raw row and the 25 model inputs.
 4. Serial outputs.
 5. AI prediction (if enabled).
@@ -184,7 +185,7 @@ At the top of *Coordinator.ino*:
 |---|---|---|
 | `REPORT_TYPE` | `DATA_REPORT_MODEL` | Report type requested to the nodes |
 | `READABLE_OUTPUT` | `true` | Each cycle in a readable format: node blocks, IMU data and inactive measures |
-| `COMPOSITION_OUTPUT` | `true` | Composition of the train and state of each link (with its reference) |
+| `COMPOSITION_OUTPUT` | `true` | Composition of the train and state of each link (with its reference). Observed pairs that aren't in the composition are listed apart |
 | `RAW_DATA_OUTPUT` | `true` | One CSV row per cycle (`RAW_DATA:`) to build datasets |
 | `FEATURES_OUTPUT` | `false` | The 25 model inputs of each cycle |
 | `AI_DEPLOYMENT` | `false` | Runs the TinyML model every cycle and prints the prediction |
@@ -202,7 +203,7 @@ Composition, calibration and model constants are at the top of their *.h* files 
 - **Line cut**: after a wait-for-return timeout, the line is cut at that point and the measures of the devices placed afterwards are lost for that cycle. This could be handled differently.
 - **IMU**: the current boards don't have one, so the accelerations travel as 0. The model needs them to work properly.
 - **Model size**: the model inputs use fixed positions for 5 vehicles (coordinator + 4 wagons). The composition and references work with any length, but longer trains need a model with more inputs.
-- **References table**: `MAX_LINK_REFS` (12) is enough for 5 devices. For longer trains it must grow (each device adds up to two pairs).
+- **References table**: `MAX_LINK_REFS` (12) is enough for 5 devices, including the observed pairs outside the composition during a change. For longer trains it must grow (each device adds up to two pairs). If it fills up, `ERROR: References table full` is printed.
 
 <br><br>
 ------

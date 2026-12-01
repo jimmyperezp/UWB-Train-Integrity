@@ -985,6 +985,7 @@ void processCycle(){
     //    The references MUST be updated before computeFeatures(), so the inputs include this cycle (as in Python).
     if(USE_TINYML_MODEL){
         updateCompositionLinks();
+        updateObservedExtraLinks(observed);   // Pairs observed this cycle that aren't in the stored composition
         buildRawRow(cycle_row, cycle_end_time, cycle_duration);
         computeFeatures(cycle_row, link_references, model_features);
     }
@@ -998,6 +999,27 @@ void processCycle(){
     if(USE_TINYML_MODEL && AI_DEPLOYMENT) showAIPrediction();
 
     cycle_number++;
+}
+
+void updateObservedExtraLinks(const Chain &observed){
+
+    // Pairs of the observed chain that aren't in the stored composition (e.g. a new device, or one that replaces another):
+    // their references are calibrated too, with the same rules. This way they're shown in the LINKS section and, if the
+    // composition is adopted, they arrive already calibrated. They don't enter the model: its inputs only come from the
+    // stored composition (buildRawRow). Their table slots are the first ones to be reused (they aren't in the composition).
+    const Chain &comp = composition.current;
+
+    for(int step = 1; step <= 2; step++){                    // 1: links, 2: two-hop pairs
+        for(int i = 0; i + step < observed.length; i++){
+            uint8_t a = observed.ids[i], b = observed.ids[i+step];
+            if(pairInComposition(comp, a, b)) continue;      // Already updated by updateCompositionLinks()
+
+            int idx = activeMeasureBetween(a, b);
+            bool seen = (idx != -1);
+            float distance = seen ? measurements[idx].distance : 0.0f;
+            updateLinkReference(link_references, a, b, seen, distance, comp);
+        }
+    }
 }
 
 void updateCompositionLinks(){
@@ -1121,7 +1143,7 @@ void showCycle(const Chain &observed, ChainComparison comparison, CompositionEve
 
     if(COMPOSITION_OUTPUT) showCompositionSection(observed, comparison, event);
     if(READABLE_OUTPUT)    showNodeBlocksSection();
-    if(COMPOSITION_OUTPUT) showLinksSection();
+    if(COMPOSITION_OUTPUT) showLinksSection(observed);
     if(READABLE_OUTPUT)    showImuSection();
     if(READABLE_OUTPUT)    showInactiveSection();
 
@@ -1163,47 +1185,58 @@ void showCompositionSection(const Chain &observed, ChainComparison comparison, C
     }
 }
 
-void showLinksSection(){
+void printLinkRow(uint8_t a, uint8_t b){
 
-    // One row per link (step 1) and per two-hop pair (step 2) of the stored composition:
-    // its distance this cycle (or NOT SEEN) and, with the model data report, its reference.
+    // One row of the LINKS section: pair, distance this cycle (or NOT SEEN) and, with the model data report, its reference
+    char cell[40];
+
+    snprintf(cell, sizeof(cell), "   %X-%X", a, b);   // Pair name, e.g. "C1-B1"
+    Serial.print(cell);
+    for(int k = strlen(cell); k < 27; k++) Serial.print(" ");
+
+    int idx = activeMeasureBetween(a, b);
+    if(idx != -1) snprintf(cell, sizeof(cell), "%6.2f m     ", measurements[idx].distance);
+    else          snprintf(cell, sizeof(cell), " NOT SEEN    ");
+    Serial.print(cell);
+
+    // Reference (only with the model data report: the references only exist there)
+    if(!USE_TINYML_MODEL){ Serial.println(); return; }
+
+    LinkReference* ref = findLinkReference(link_references, a, b);
+    if(ref == nullptr || ref->num_samples == 0){ Serial.println("no samples yet"); return; }
+
+    snprintf(cell, sizeof(cell), "%6.2f m ", ref->reference);
+    Serial.print(cell);
+    if(ref->fixed) Serial.print("(fixed)");
+    else{ Serial.print("(calibrating "); Serial.print(ref->num_samples); Serial.print("/"); Serial.print(LINK_REF_SAMPLES); Serial.print(")"); }
+    if(ref->unseen_cycles > 0){
+        Serial.print("   unseen for "); Serial.print(ref->unseen_cycles);
+        Serial.print(ref->unseen_cycles >= UNSEEN_CYCLES_CAP ? "+ cycles" : " cycles");
+    }
+    Serial.println();
+}
+
+void showLinksSection(const Chain &observed){
+
+    // One row per link (step 1) and per two-hop pair (step 2) of the stored composition.
+    // Then, the pairs of the observed chain that aren't in the stored composition (only if there are any).
 
     const Chain &comp = composition.current;
-    char cell[40];
 
     Serial.println("\n LINKS                     distance     reference");
 
     for(int step = 1; step <= 2; step++){
         if(step == 2 && comp.length > 2) Serial.println("   Two-hop pairs (grandson):");
+        for(int i = 0; i + step < comp.length; i++) printLinkRow(comp.ids[i], comp.ids[i+step]);
+    }
 
-        for(int i = 0; i + step < comp.length; i++){
-
-            // Pair name, e.g. "C1-B1"
-            snprintf(cell, sizeof(cell), "   %X-%X", comp.ids[i], comp.ids[i+step]);
-            Serial.print(cell);
-            for(int k = strlen(cell); k < 27; k++) Serial.print(" ");
-
-            // Distance of this cycle (NOT SEEN if there's no measure)
-            int idx = activeMeasureBetween(comp.ids[i], comp.ids[i+step]);
-            if(idx != -1) snprintf(cell, sizeof(cell), "%6.2f m     ", measurements[idx].distance);
-            else          snprintf(cell, sizeof(cell), " NOT SEEN    ");
-            Serial.print(cell);
-
-            // Reference (only with the model data report: the references only exist there)
-            if(!USE_TINYML_MODEL){ Serial.println(); continue; }
-
-            LinkReference* ref = findLinkReference(link_references, comp.ids[i], comp.ids[i+step]);
-            if(ref == nullptr || ref->num_samples == 0){ Serial.println("no samples yet"); continue; }
-
-            snprintf(cell, sizeof(cell), "%6.2f m ", ref->reference);
-            Serial.print(cell);
-            if(ref->fixed) Serial.print("(fixed)");
-            else{ Serial.print("(calibrating "); Serial.print(ref->num_samples); Serial.print("/"); Serial.print(LINK_REF_SAMPLES); Serial.print(")"); }
-            if(ref->unseen_cycles > 0){
-                Serial.print("   unseen for "); Serial.print(ref->unseen_cycles);
-                Serial.print(ref->unseen_cycles >= UNSEEN_CYCLES_CAP ? "+ cycles" : " cycles");
-            }
-            Serial.println();
+    bool header_printed = false;
+    for(int step = 1; step <= 2; step++){
+        for(int i = 0; i + step < observed.length; i++){
+            uint8_t a = observed.ids[i], b = observed.ids[i+step];
+            if(pairInComposition(comp, a, b)) continue;
+            if(!header_printed){ Serial.println("   Not in composition (observed this cycle):"); header_printed = true; }
+            printLinkRow(a, b);
         }
     }
 }

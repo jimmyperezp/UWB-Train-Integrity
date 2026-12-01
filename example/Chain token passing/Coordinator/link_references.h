@@ -55,6 +55,9 @@ LinkReference* findLinkReference(LinkReferenceTable &table, uint8_t a, uint8_t b
 // Receives the full table of references, and the short addresses to look for. Returns the full reference or nullptr if it isn't found
 
 void updateLinkReference(LinkReferenceTable &table, uint8_t a, uint8_t b, bool seen, float distance, const Chain &composition);
+
+// True if a-b is a pair in use by the composition: consecutive devices (link) or two positions apart (two-hop pair)
+bool pairInComposition(const Chain &composition, uint8_t a, uint8_t b);
 /*
 This function is called inside updateCompositionLinks(), inside processcycle(). It is called every cycle for every pair.
 Updates the references table with this cycle's observation. It receives as parameters:

@@ -23,7 +23,7 @@ LinkReference* findLinkReference(LinkReferenceTable &table, uint8_t a, uint8_t b
 }
 
 
-static bool pairInComposition(const Chain &composition, uint8_t a, uint8_t b){
+bool pairInComposition(const Chain &composition, uint8_t a, uint8_t b){
 	// In use: consecutive devices (link) or devices two positions apart (two-hop pair)
 	for(int step = 1; step <= 2; step++){
 		for(int i = 0; i + step < composition.length; i++){

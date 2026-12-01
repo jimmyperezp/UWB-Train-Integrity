@@ -62,6 +62,31 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-12-01 · Parejas observadas fuera de la composición: se calibran y se muestran
+Rama: `clasificador-estados`
+
+**Qué.** Afecta solo al coordinador:
+- **Nueva `updateObservedExtraLinks()`** en `processCycle()`, justo después de `updateCompositionLinks()`. Recorre los enlaces y las parejas a dos saltos de la **cadena observada** y, para las que no están en la composición guardada, actualiza su referencia con las mismas reglas (mediana, 3 medidas mínimas, fija a las 30, `unseen_cycles`).
+- **No entran en el modelo.** Las 25 entradas siguen saliendo solo de la composición guardada (`buildRawRow()` no cambia).
+- **Sección LINKS de `COMPOSITION_OUTPUT`**: después de las parejas de la composición aparece `Not in composition (observed this cycle):` con las parejas extra, su distancia y su referencia. Solo se imprime si hay alguna. La fila de cada pareja se ha sacado a `printLinkRow()`.
+- `pairInComposition()` (*link_references*) pasa a ser pública.
+
+**Por qué.** Con la composición C1 > B4 consolidada, al sustituir B4 por B3 el monitor solo mostraba C1-B4 como no visto y nunca C1-B3: el resultado es MISSING, que tiene prioridad y nunca cambia la composición, así que el enlace nuevo no aparecía en ningún sitio. Ahora se ve lo que está pasando en el tren aunque la composición no cambie. Además, cuando un cambio sí se adopta (NEW_DEVICES), las parejas nuevas llegan ya calibradas en vez de empezar desde cero. Se descartó recomponer a mano (comando por el monitor serie).
+
+**Verificación.** El coordinador compila en PC. Se ha ejecutado en PC el código real del coordinador (composición, referencias y salida serie) con tres casos:
+
+| Caso | Resultado |
+|---|---|
+| C1 > B4 consolidada; B4 sustituido por B3 | C1-B4 `NOT SEEN (fixed) unseen for 10+ cycles`; C1-B3 en *Not in composition*, `calibrating 12/30` |
+| Tren de 5; B3 sustituido por B5 | B2-B3, B3-B4 y B1-B3 no vistas; B2-B5, B5-B4 y B1-B5 en *Not in composition* |
+| C1 > B1 consolidada; se añade B2 | Durante el cambio pendiente, B1-B2 y C1-B2 calibran fuera de la composición; al adoptarse, aparecen en la composición ya `(fixed)` |
+
+**Coherencia con Python.** Tras adoptar un cambio, las parejas nuevas tienen en el coordinador una referencia ya calibrada, mientras que los scripts de *AI Integration* empiezan a calibrarlas desde la adopción. Solo afecta a grabaciones con cambios de composición; en las grabaciones con composición fija, todo coincide igual que antes.
+
+**Pendiente en placas:** repetir la sustitución C1 > B4 → C1 > B3 y comprobar que aparece C1-B3.
+
+**Memoria.** Capítulo 3 (sección de referencias y tabla de salidas). Hecho.
+
 ### 2026-11-30 · F6: el tiempo máximo del turno cierra la fase de medida en vez de cortar el turno
 Rama: `clasificador-estados`
 
@@ -326,11 +351,13 @@ Estimaciones a partir del código, sin medir:
 4. Decidir qué se hace con el descubrimiento.
 
 ### Protocolo
-- **Cascada de timeouts.** Todos los nodos esperan el informe de su hijo con el mismo plazo (2500 ms), y el padre empieza a esperar antes que el hijo. Si falla un nodo profundo, vence antes el plazo del primer nodo, y al coordinador solo llega el bloque de W1: la línea se corta casi en la cabeza, no en el punto del fallo. Opciones: un plazo que dependa de la profundidad del nodo, o informes parciales.
+- **Cascada de timeouts.** Todos los nodos esperan el informe de su hijo con el mismo plazo (2500 ms), y el padre empieza a esperar antes que el hijo. Si falla un nodo profundo, vence antes el plazo del primer nodo, y al coordinador solo llega el bloque de W1: la línea se corta casi en la cabeza, no en el punto del fallo. Opciones: un plazo que dependa de la profundidad del nodo, o informes parciales. **Aplazado (F5):** si hace falta, se aumentará el tiempo de espera.
+- **SPI dentro de la interrupción del DW1000 (F1).** La ISR lee y escribe registros por SPI. No se ha observado ningún fallo, así que no se toca. Si apareciera, la opción sería un `#define DW1000_DEFERRED_IRQ` opcional: la ISR solo marca un flag y el trabajo se hace en `loop()`.
 - **Bits de estado en el byte de control.** Por ejemplo: cola por tiempo agotado, IMU no válida.
 
 ### Coordinador y modelo
-- `MAX_LINK_REFS`: con 12 caben trenes de hasta 7 dispositivos; para 8 o más, `(2*MAX_CHAIN_LENGTH - 3 + 4)`. Ahora avisa si se llena.
+- `MAX_LINK_REFS`: con 12 caben trenes de hasta 7 dispositivos; para 8 o más, `(2*MAX_CHAIN_LENGTH - 3 + 4)`. Ahora avisa si se llena. Las parejas observadas fuera de la composición también ocupan huecos (son las primeras que se reutilizan).
+- **Coherencia con Python tras adoptar un cambio de composición:** el coordinador ya trae calibradas las parejas nuevas; Python las calibra desde la adopción. Igualarlo si se graban datos con cambios de composición.
 - **Aviso de predicción provisional.** Contar solo las parejas en calibración (0 < `num_samples` < 30) e ignorar las que nunca se han visto.
 - **`encodeDistance()` trunca en vez de redondear.** Sesgo medio de unos −0,5 cm. El simulador da las distancias sin cuantizar a cm.
 - **Despliegue del modelo.** Desplegarlo cuando esté reentrenado (`AI_DEPLOYMENT`) y **medir el tiempo de inferencia en las placas** (encargo del tutor).
