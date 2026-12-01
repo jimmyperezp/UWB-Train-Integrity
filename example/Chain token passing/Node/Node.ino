@@ -109,7 +109,8 @@ uint8_t report_type_sent = DATA_REPORT_MODEL;      // Type of report of the snap
 static bool _switch_to_initiator_pending = false; //Used inside tokenHandoff. Checks if has to switch or not (need to send ack before switching)
 static bool device_is_initiator = false;
 unsigned long being_initiator_start = 0;
-const unsigned long INITIATOR_TIMEOUT = 500;
+const unsigned long INITIATOR_TIMEOUT = 1500; // [ms] Max. time for discovery + ranging in a turn. Then, the token is passed with the
+                                              // measures already taken (closeRangingPhase). Must be < WAITING_RETURN_TIME (parent's wait).
 
 /*state = WAIT_TOKEN_HANDOFF_ACK*/
 static bool _wait_token_handoff_ack = false;
@@ -440,7 +441,8 @@ void tokenHandoffAck(){
         Serial.println("]. Token handoff completed. ");
     }
 
-    Existing_devices[searchDevice(origin_short_addr)].token_handoff_pending = false;
+    int acked_device = searchDevice(origin_short_addr);
+    if(acked_device != -1) Existing_devices[acked_device].token_handoff_pending = false;
     son_address = origin_short_addr; // The node that accepted the token is my son in this cycle
     i_have_token = false;
     switchToResponder();
@@ -667,18 +669,17 @@ void transmitUnicast(uint8_t message_type,DW1000Device* explicit_target){
 
         DW1000Device* parent = explicit_target ? explicit_target : DW1000Ranging.searchDeviceByShortAddHeader(parent_address);
 
-        parent_address = parent->getShortAddressHeader(); //updates parent address in case it receives an explicit target different from the parent previously saved.
-
+        
         if(parent){
+
+            parent_address = parent->getShortAddressHeader(); //updates parent address in case it receives an explicit target different from the parent previously saved.
+            DW1000Ranging.transmitTokenHandoffAck(parent);
 
             if(DEBUG_NODE){
                     Serial.print("Token Handoff ACK sent to: [");
                     Serial.print(parent_address,HEX);
                     Serial.println("] via unicast");
-                }
-
-            DW1000Ranging.transmitTokenHandoffAck(parent);
-                    
+                }            
         }
 
         else{
@@ -771,6 +772,20 @@ void retryTransmission(uint8_t message_type){
     }
 }
 
+void closeRangingPhase(){
+    // The turn ran out of time while discovering or ranging. Instead of cutting the turn, it moves on to the token
+    // handoff with the measures already taken (if there are none, this node will act as the tail).
+    if(DEBUG_NODE) Serial.println("\nRANGING PHASE TIMEOUT. Moving on to token handoff with the measures taken so far");
+
+    if(state == WAIT_FOR_RANGE && ranging_device_index >= 0 && ranging_device_index < amount_devices){
+        Existing_devices[ranging_device_index].range_pending = false;  // The poll in progress is abandoned
+    }
+    _wait_for_range = false;
+    _ranging = false;     // newRange() ignores late ranges from now on
+    _discovery = false;
+    state = TOKEN_HANDOFF_STATE;  // It calls stopRanging() and picks the closest measured node
+}
+
 void PollUnicastFailed(){
 
     if(DEBUG_NODE){
@@ -787,14 +802,16 @@ void TokenHandoffFailed(){
 
     if(DEBUG_NODE){
         Serial.print("Token handoff with [");
-        Serial.print(getClosestNodeAddress(),HEX); Serial.println("] FAILED. Retrying token handoff... ");
+        Serial.print(token_target_address,HEX); Serial.println("] FAILED. Trying the next closest node... ");
         
     }
     
     // Set both measure and device as inactive, so that it is not selected again when calling getClosestNodeAddress().
     // The measure must be searched with token_target_address (the node that failed). Using getClosestNodeAddress() here
     // would return the NEXT closest node (the failed one is already inactive) and deactivate the wrong measure.
-    Existing_devices[searchDevice(token_target_address)].active = false;
+    // The indexes are checked: searchDevice() and searchMeasure() return -1 if not found.
+    int failed_device = searchDevice(token_target_address);
+    if(failed_device != -1) Existing_devices[failed_device].active = false;
     int failed_measure = searchMeasure(own_short_addr,token_target_address);
     if(failed_measure != -1) measurements[failed_measure].active = false;
 
@@ -865,7 +882,8 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
 
             }
             //1) Manages tokenHandoffAck flags as if it was received
-            Existing_devices[searchDevice(reporting_node_short_addr)].token_handoff_pending = false;
+            int reporting_device = searchDevice(reporting_node_short_addr);
+            if(reporting_device != -1) Existing_devices[reporting_device].token_handoff_pending = false;
             son_address = reporting_node_short_addr; // The node that accepted the token is my son in this cycle
             i_have_token = false;
             switchToResponder();
@@ -1072,10 +1090,11 @@ void loop(){
 
     if(DW1000Ranging.getIsTransmitting()) return; //If there's an ongoing transmission, let the board finish that first
     
-    if(device_is_initiator && current_time - being_initiator_start > INITIATOR_TIMEOUT){
-
-        if(DEBUG_NODE){Serial.print("INITIATOR TIMEOUT!!. ");}
-        switchToResponder();
+    // Only discovery and ranging can stretch the turn without limit (the rest of the states end by their own retries/timeouts).
+    // If they take too long, the turn goes on to the token handoff with the measures already taken, instead of being cut.
+    if(device_is_initiator && current_time - being_initiator_start > INITIATOR_TIMEOUT
+       && (state == DISCOVERY || state == RANGING || state == WAIT_FOR_RANGE)){
+        closeRangingPhase();
     }
     if(state == IDLE){
         //Simply acts as responder. Answers to polls & waits for token

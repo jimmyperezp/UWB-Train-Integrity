@@ -85,7 +85,10 @@ void updateLinkReference(LinkReferenceTable &table, uint8_t a, uint8_t b, bool s
 	LinkReference* ref = findLinkReference(table, a, b);
 	//First, check if the reference exists. If not, it creates it.
 	if(ref == nullptr) ref = createLinkReference(table, a, b, composition);
-	if(ref == nullptr) return; //If it can't be created, then the process is ended.
+	if(ref == nullptr) {
+		Serial.println("ERROR: References table full");
+		return; //If it can't be created, then the process is ended.
+	}
 
 	if(!seen){
 		if(ref->unseen_cycles < UNSEEN_CYCLES_CAP) ref->unseen_cycles++;

@@ -47,11 +47,13 @@ Rama: `...` · Commits: `abc1234`, `def5678`
 
 ## Correspondencia con la memoria
 
+La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
+
 | Capítulo (Overleaf) | Entradas de este registro | Estado |
 |---|---|---|
-| 3 · Diseño del firmware | 2026-11-06, 2026-11-10/11, 2026-10-26/27 (firmware) | Redactado (2026-11-21) |
+| 3 · Diseño del firmware | 2026-11-06, 2026-11-10/11, 2026-10-26/27 (firmware), 2026-11-26 (licencia) | Redactado (2026-11-21); procedencia y licencia añadidas (2026-11-30) |
 | 4 · Modelo de detección | 2026-11-10 (selección de variables, nieto) | Pendiente: metodología del análisis de variables |
-| 5 · Datos del gemelo digital | 2026-11-09/11 y 2026-11-16/17 (procesado y simulador) | Pendiente (se redacta en la conversación del simulador) |
+| 5 · Datos del gemelo digital | 2026-11-09/11, 2026-11-16/17 y 2026-11-24 (procesado y simulador) | Redactado (2026-11-30, rama `entrega-4` del repositorio de la memoria); pendiente: resultados de las campañas |
 | 6 · Resultados | — | Pendiente: tiempo de ciclo, inferencia, ensayos en placas |
 
 ---
@@ -59,6 +61,91 @@ Rama: `...` · Commits: `abc1234`, `def5678`
 ## Registro
 
 *Lo más reciente primero.*
+
+### 2026-11-30 · F6: el tiempo máximo del turno cierra la fase de medida en vez de cortar el turno
+Rama: `clasificador-estados`
+
+**Qué.** Afecta solo a `Node.ino`:
+- **`INITIATOR_TIMEOUT` pasa de 500 a 1500 ms.** Se mantiene el nombre.
+- **Al superarse, ya no se llama a `switchToResponder()`.** Si el nodo está en `DISCOVERY`, `RANGING` o `WAIT_FOR_RANGE`, se llama a la nueva `closeRangingPhase()`. Esta función abandona la medida en curso (`range_pending`), pone a `false` `_wait_for_range`, `_ranging` y `_discovery`, y pasa a `TOKEN_HANDOFF_STATE`. Ese estado elige el nodo más cercano entre los ya medidos; si no hay ninguno, el nodo actúa como cola.
+- **En el resto de estados no hace nada:** ya terminan por sus propios reintentos o tiempos de espera.
+- **El cambio a *responder*** lo sigue haciendo el flujo normal: con el ACK del testigo, o en `IDLE` si el nodo ha sido la cola.
+
+**Por qué.** Antes, con 500 ms, el límite saltaba en ciclos normales. Un turno con descubrimiento son unos 400 ms, y un solo dispositivo que no respondiera añadía 250 ms. Al saltar, el nodo pasaba a *responder* a mitad de las medidas, pero su máquina de estados seguía midiendo. La librería solo procesa los POLL_ACK como iniciador, así que ninguna medida se completaba, el nodo se declaraba cola y **la cadena se cortaba en él**: los vagones de detrás no informaban en ese ciclo. Ahora el turno nunca se corta a mitad; como mucho, el testigo pasa con las medidas que ya hay. Los 1500 ms quedan por debajo de los 2500 ms que espera el padre (`WAITING_RETURN_TIME`). Se revisarán junto con F5.
+
+**Verificación.** El nodo compila en PC. Se ha probado la máquina de estados de `Node.ino` en PC con un reloj simulado, en un turno que empezó en t = 0:
+
+| Situación | Versión anterior | Versión nueva |
+|---|---|---|
+| t = 600 ms, esperando una medida | Pasa a *responder* y sigue esperando la medida, que ya no puede completar | Sigue midiendo |
+| t = 1400 ms, esperando una medida | Igual que arriba | Sigue midiendo |
+| t = 1600 ms, sin ningún nodo medido | — | Pasa a `RETURN_TO_PARENT` (cola) |
+| t = 1600 ms, con W2 medido | — | Pasa el testigo a W2 (`WAIT_TOKEN_HANDOFF_ACK`) |
+| t = 1600 ms, esperando el ACK del testigo | — | No se toca |
+
+**Pendiente en placas:** en los ciclos con descubrimiento no debe aparecer el aviso. Con un nodo apagado, la cadena debe seguir informando.
+
+**Memoria.** Capítulo 3, sección del protocolo: el límite de tiempo del turno, cuando se describa el protocolo con más detalle (por ahora no se menciona).
+
+### 2026-11-30 · F8: mensajes de un emisor desconocido y `getDistantDevice()`
+Rama: `clasificador-estados`
+
+**Qué.** Son tres cambios en `DW1000Ranging.cpp`:
+- **Los manejadores ignoran los mensajes cuyo emisor no está en la lista de la librería** (`searchDistantDevice()` devuelve `nullptr`). Son diez: MODE_SWITCH(_ACK), STOP_RANGING(_ACK), TOKEN_HANDOFF(_ACK/_NACK), REQUEST_DATA, DATA_REPORT_MODEL y DATA_REPORT_ACK. En TOKEN_HANDOFF, el tipo de informe solo se toma si el emisor es conocido.
+- **`removeNetworkDevices()` corrige `_lastDistantDevice`** al desplazar la lista. Si se borra el último emisor, pasa a −1; si se borra uno anterior, se le resta 1.
+- **`getDistantDevice()` devuelve `nullptr`** si no hay un último emisor válido. `_lastDistantDevice` empieza en −1, no en 0.
+
+**Por qué.** Antes, si el emisor no estaba en la lista, `_lastDistantDevice` no se actualizaba, pero el callback se llamaba igualmente. El programa recibía como emisor al dispositivo del mensaje anterior, sin ningún aviso. La librería borra de su lista los dispositivos que llevan 6 s sin actividad (`INACTIVITY_TIME`), así que basta con que una placa pase unos segundos sin oír a otra para que pase esto. Por ejemplo, si un nodo recibe el testigo de un padre que ya no está en su lista, guarda como padre al último dispositivo con el que habló y le envía a él el ACK y el informe, y la cadena se corta. Ahora el mensaje se ignora: de todas formas no podía contestarse, porque las respuestas también necesitan al emisor en la lista. El emisor reintenta o lo trata como un fallo de comunicación, y el siguiente descubrimiento lo vuelve a añadir.
+
+**Verificación.**
+- **Compilación:** la librería, el coordinador, el nodo y los tres ejemplos de *1-1 Distance* (que también usan `getDistantDevice()`) compilan en PC.
+- **Prueba en PC con una trama simulada:** un TOKEN_HANDOFF llega por el SPI simulado del DW1000.
+
+  | Caso | Versión anterior | Versión nueva |
+  |---|---|---|
+  | Emisor desconocido, cuando el último mensaje era de W1 | Callback llamado, `getDistantDevice()` = W1 | Callback no llamado |
+  | Emisor conocido (C1) | `getDistantDevice()` = C1 | `getDistantDevice()` = C1 |
+  | Se borra el primer dispositivo y el último emisor era W2 | — | Sigue apuntando a W2 |
+  | Se borra el propio último emisor | — | `nullptr` |
+
+- **Pendiente:** en las placas, el funcionamiento normal no debe cambiar.
+
+**Memoria.** No aplica (corrección de robustez).
+
+### 2026-11-30 · Fase 1 (cerrada): corrección de fallos de la librería y de los programas
+Rama: `clasificador-estados` · Commits: `18dca06`, `869fc1a`, `3c927ab`, `876b2ad`, `cb2196a`, `8c74efc` y la corrección final
+
+**Qué.**
+- **F7. Filtro de destino completo.** El filtro "¿es para mí?" de `DW1000Ranging::loop()` incluye ahora todos los mensajes *unicast* con dirección corta: POLL, POLL_ACK, RANGE, RANGE_REPORT, RANGE_FAILED, MODE_SWITCH(_ACK), REQUEST_DATA, DATA_REPORT_ACK, STOP_RANGING(_ACK), TOKEN_HANDOFF(_ACK/_NACK) y DATA_REPORT_MODEL. Antes faltaban POLL_ACK, RANGE_REPORT, RANGE_FAILED, los ACK de MODE_SWITCH y STOP_RANGING y el NACK del testigo, así que un dispositivo podía procesar un mensaje dirigido a otro.
+- **F4.** Ya no se usa un puntero antes de comprobar que existe: `target` en el ACK del informe del coordinador y `parent` en el ACK del testigo del nodo (commit `876b2ad`).
+- **F3. Índices −1 comprobados.** `searchDevice()` y `searchMeasure()` devuelven −1 si no encuentran el dispositivo o la medida, y en siete sitios ese valor se usaba directamente como índice. Afectaba al ACK del testigo, al ACK implícito y a `TokenHandoffFailed()`, tanto en el coordinador como en el nodo. Ahora el índice se guarda y solo se usa si no es −1. Con la lógica actual no llegaba a ocurrir, porque `Existing_devices` nunca borra dispositivos y el paso del testigo no se intenta sin un nodo válido. Es una protección frente a cambios futuros: escribir en `Existing_devices[-1]` corrompería otra variable sin dar ningún aviso. Además, el aviso de `TokenHandoffFailed()` imprime ahora `token_target_address` (el nodo que falló), en lugar de volver a llamar a `getClosestNodeAddress()`.
+- **F2. La radio vuelve a escuchar tras el vigilante de transmisión.** Si una transmisión no se confirma en `TX_WATCHDOG_TIMEOUT` (150 ms, ahora como constante en `DW1000Ranging.h`), el vigilante hace `DW1000.idle()`, que apaga la radio, y ahora llama además a `receiver()`. Antes nadie la volvía a poner en recepción: un iniciador quedaba sordo hasta su siguiente envío, y un *responder* hasta 3 s, hasta el `resetInactive()` de `DEFAULT_RESET_PERIOD`. Para el resto de la cadena eso era un nodo que no respondía durante unos 3 ciclos. Hay dos casos en que salta el vigilante:
+  - una transmisión retardada que sale tarde, donde `idle()` es necesario para cancelarla;
+  - una confirmación de envío perdida. Aquí la radio ya escuchaba y era el propio `idle()` el que la dejaba sorda.
+- **Tabla de referencias llena.** `updateLinkReference()` avisa por el puerto serie ("ERROR: References table full") si una pareja de la composición no tiene hueco en la tabla. Antes se quedaba sin referencia en silencio. `MAX_LINK_REFS` sigue en 12: caben trenes de hasta 7 dispositivos (11 parejas). Con 8 se queda fuera la última pareja a dos saltos, que no usa el modelo de 5 posiciones, y el aviso sale en cada ciclo.
+- **Correcciones de compilación:**
+  - En el filtro faltaba un `||` y sobraba otro al final.
+  - En el coordinador quedaba un `if(target)` suelto que dejaba sin efecto el `else` del aviso de error.
+  - En `updateLinkReference()` faltaba la llave de cierre del aviso.
+- **Descartado:**
+  - **F9 (distancias negativas a 0).** Se mantiene el valor absoluto, por decisión propia. La medida TWR no tiene signo según la orientación: los negativos solo aparecen a muy corta distancia, por ruido o por la calibración del retardo de antena.
+  - **Línea `TIMING:`.** Se deja para más adelante; por ahora no se añaden salidas nuevas.
+
+**Por qué no se filtran BLINK ni RANGING_INIT.** Sus tramas no llevan la dirección corta de destino en los bytes 5–6:
+- El BLINK es de difusión y no tiene campo de destino; esos bytes son parte de la dirección larga del emisor.
+- El RANGING_INIT usa la trama larga, con la dirección de destino de 8 bytes en los bytes 5–12.
+
+Aplicarles el filtro de dirección corta los descartaría al azar.
+
+**Verificación.**
+- La librería (`DW1000Ranging.cpp`), el coordinador con sus módulos y el nodo compilan en PC con sustitutos de Arduino y de ArduinoJson. Las versiones anteriores a las correcciones no compilaban.
+- La tabla de referencias se probó en PC con trenes de 5, 7, 8 y 10 dispositivos tras 40 ciclos:
+  - con 5 y 7, todas las parejas tienen referencia;
+  - con 8, queda sin hueco W5–W7;
+  - con 10, quedan sin hueco las 5 últimas parejas a dos saltos.
+- Queda probar en las placas que el comportamiento normal no cambia: ciclos completos y, al apagar un nodo, paso del testigo al siguiente más cercano.
+
+**Memoria.** No aplica (corrección de robustez).
 
 ### 2026-11-26 · Cabeceras de licencia restauradas en la librería
 Rama: `clasificador-estados`
@@ -72,7 +159,7 @@ Rama: `clasificador-estados`
 
 **Verificación.** Solo se han añadido comentarios, dentro del primer bloque de cada fichero. Se ha comprobado con un diff contra los ficheros de Pizzo00 qué ficheros estaban modificados.
 
-**Memoria.** No aplica. La licencia del repositorio está en los pendientes.
+**Memoria.** Capítulo 3, apartado de la librería: procedencia y licencia (2026-11-30). La licencia del repositorio sigue en los pendientes.
 
 ### 2026-11-24 · Adaptador del simulador: medidas directas al hijo y al nieto, y nodos sin responder
 Rama: `clasificador-estados` · Simulador: `Simulador-CARLA`, rama `uwb-pairs`
@@ -232,19 +319,18 @@ Estimaciones a partir del código, sin medir:
 - **`DEFAULT_REPLY_DELAY_TIME` (8 ms).** Probablemente sobredimensionado.
 - **Hipótesis por comprobar.** Los nodos hacen poll a los dispositivos anteriores de la cadena, que tienen el ranging apagado. `PollUnicastFailed()` no los marca como inactivos, así que cada uno podría costar 5 × 50 ms, salvo que los frene el borrado por inactividad de la librería (3 s).
 
-**Plan propuesto:**
-1. `TIMING_OUTPUT` con la duración y los reintentos de cada fase.
-2. Medida de referencia con las salidas desactivadas.
-3. Quitar los `delay(10)`.
-4. Bajar el retardo de respuesta.
-5. Decidir qué se hace con el descubrimiento.
+**Plan propuesto** (la línea `TIMING:` queda descartada por ahora; la duración del ciclo ya sale en `cycle_duration_ms` de la fila `RAW_DATA`):
+1. Medida de referencia de `cycle_duration_ms` con la depuración desactivada.
+2. Quitar los `delay(10)`.
+3. Bajar el retardo de respuesta, y enviar sin retardo POLL_ACK y RANGE_REPORT.
+4. Decidir qué se hace con el descubrimiento.
 
 ### Protocolo
 - **Cascada de timeouts.** Todos los nodos esperan el informe de su hijo con el mismo plazo (2500 ms), y el padre empieza a esperar antes que el hijo. Si falla un nodo profundo, vence antes el plazo del primer nodo, y al coordinador solo llega el bloque de W1: la línea se corta casi en la cabeza, no en el punto del fallo. Opciones: un plazo que dependa de la profundidad del nodo, o informes parciales.
 - **Bits de estado en el byte de control.** Por ejemplo: cola por tiempo agotado, IMU no válida.
 
 ### Coordinador y modelo
-- `MAX_LINK_REFS` → `2*MAX_DEVICES+4`: con 12 no basta a partir de 8 dispositivos.
+- `MAX_LINK_REFS`: con 12 caben trenes de hasta 7 dispositivos; para 8 o más, `(2*MAX_CHAIN_LENGTH - 3 + 4)`. Ahora avisa si se llena.
 - **Aviso de predicción provisional.** Contar solo las parejas en calibración (0 < `num_samples` < 30) e ignorar las que nunca se han visto.
 - **`encodeDistance()` trunca en vez de redondear.** Sesgo medio de unos −0,5 cm. El simulador da las distancias sin cuantizar a cm.
 - **Despliegue del modelo.** Desplegarlo cuando esté reentrenado (`AI_DEPLOYMENT`) y **medir el tiempo de inferencia en las placas** (encargo del tutor).
