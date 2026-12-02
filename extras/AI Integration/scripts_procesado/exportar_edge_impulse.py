@@ -3,9 +3,10 @@ Exportador: CSV en crudo -> columnas del modelo -> CSV de entrenamiento para Edg
 
 Uso (VS Code): elige ORIGEN y ENSAYOS en la CONFIGURACIÓN de abajo y pulsa el botón de ejecutar (Play).
 
-Lee el registro de ensayos de su origen:
-  PLACAS     datasets_procesados/placas/ensayos_placas.json        (lo rellena el grabador)
-  SIMULADOR  datasets_procesados/simulador/ensayos_simulador.json  (se escribe a mano)
+Lee el registro de ensayos de su origen (en extras/AI Integration/, fuera de datasets_procesados):
+  PLACAS     ensayos_placas.json     (lo rellena el grabador)
+  SIMULADOR  ensayos_simulador.json  (se escribe a mano; si no existe, se crea una plantilla vacía)
+Los registros se suben a Git. datasets_procesados no, y se puede borrar entera sin perderlos.
 
 Para cada ensayo elegido:
   1. Obtiene su CSV en crudo:
@@ -93,9 +94,18 @@ ENSAYOS =  [
 
 RAIZ = Path(__file__).resolve().parent.parent          # extras/AI Integration
 CARPETA_DATASETS_SIMULADOR = RAIZ / 'datasets_simulador'
-ORIGENES = {
-    'PLACAS':    {'carpeta': RAIZ / 'datasets_procesados' / 'placas',    'registro': 'ensayos_placas.json'},
-    'SIMULADOR': {'carpeta': RAIZ / 'datasets_procesados' / 'simulador', 'registro': 'ensayos_simulador.json'},
+ORIGENES = {    # carpeta: donde se escriben los resultados; registro: lista de ensayos (se sube a Git)
+    'PLACAS':    {'carpeta': RAIZ / 'datasets_procesados' / 'placas',    'registro': RAIZ / 'ensayos_placas.json'},
+    'SIMULADOR': {'carpeta': RAIZ / 'datasets_procesados' / 'simulador', 'registro': RAIZ / 'ensayos_simulador.json'},
+}
+
+# Parámetros generales con los que se crea ensayos_simulador.json si no existe (luego se editan allí)
+PARAMETROS_GENERALES_SIMULADOR = {
+    'ciclos_descartados_inicio': 3,
+    'calibracion_n_medidas': 30,    # debe coincidir con LINK_REF_SAMPLES del coordinador
+    'calibracion_min_medidas': 3,   # debe coincidir con LINK_REF_MIN_SAMPLES del coordinador
+    'tope_ciclos_sin_ver': 10,      # debe coincidir con UNSEEN_CYCLES_CAP del coordinador
+    'periodo_nominal_ms': 1000,
 }
 NOMBRE_VALIDO = re.compile(r'^[A-Za-z0-9_-]+$')
 
@@ -282,10 +292,14 @@ def main():
     if ORIGEN not in ORIGENES:
         sys.exit(f"ORIGEN debe ser 'PLACAS' o 'SIMULADOR' (ahora es {ORIGEN!r}).")
     carpeta = ORIGENES[ORIGEN]['carpeta']
-    ruta_registro = carpeta / ORIGENES[ORIGEN]['registro']
+    ruta_registro = ORIGENES[ORIGEN]['registro']
     if not ruta_registro.exists():
-        extra = ' Se crea solo al terminar la primera grabación con grabador_serie.py.' if ORIGEN == 'PLACAS' else ''
-        sys.exit(f'No existe el registro de ensayos {ruta_registro}.{extra}')
+        if ORIGEN == 'PLACAS':
+            sys.exit(f'No existe el registro de ensayos {ruta_registro}. '
+                     'Se crea solo al terminar la primera grabación con grabador_serie.py.')
+        escribir_json(ruta_registro, {'general': dict(PARAMETROS_GENERALES_SIMULADOR), 'ensayos': []})
+        sys.exit(f'No existía el registro de ensayos del simulador: se ha creado vacío en {ruta_registro}.\n'
+                 'Añade tus ensayos dentro de "ensayos" (ver guia_exportacion.md) y vuelve a ejecutar.')
     registro = leer_json(ruta_registro)
     g = registro['general']
     elegidos = elegir_ensayos(registro, ruta_registro.name)

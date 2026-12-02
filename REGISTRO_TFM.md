@@ -39,7 +39,7 @@ Rama: `...` · Commits: `abc1234`, `def5678`
 - 25 entradas del modelo calculadas en el coordinador, idénticas a las de Python (diferencia máxima 3·10⁻⁵).
 - Salidas configurables: `READABLE_OUTPUT`, `COMPOSITION_OUTPUT`, `RAW_DATA_OUTPUT`, `FEATURES_OUTPUT` y `AI_DEPLOYMENT`. Este último está desactivado hasta reentrenar el modelo con las 25 entradas.
 
-**Procesado de datos (`extras/AI Integration/`).** Formato en crudo común al simulador y a las placas (27 columnas). En los dos, las distancias son medidas directas de cada pareja (hijo y nieto); el simulador marca además los ciclos con un nodo sin responder (`node_unresponsive`). Cálculo de las 25 entradas con la misma calibración que el coordinador. `grabador_serie.py` graba las placas.
+**Procesado de datos (`extras/AI Integration/`).** Los registros de ensayos (`ensayos_placas.json`, `ensayos_simulador.json`) están junto a los scripts y se suben a Git; los datos, no. Formato en crudo común al simulador y a las placas (27 columnas). En los dos, las distancias son medidas directas de cada pareja (hijo y nieto); el simulador marca además los ciclos con un nodo sin responder (`node_unresponsive`). Cálculo de las 25 entradas con la misma calibración que el coordinador. `grabador_serie.py` graba las placas.
 
 **Hardware.** ESP32 UWB de MakerFabs (ESP32-WROOM-32 + DW1000), canal 5, modo 1 (110 kbps, PRF 16 MHz, preámbulo 2048).
 
@@ -61,6 +61,33 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 ## Registro
 
 *Lo más reciente primero.*
+
+### 2026-12-02 · Registros de ensayos fuera de `datasets_procesados/` y subidos a Git
+Rama: `clasificador-estados`
+
+**Qué.**
+- `ensayos_placas.json` y `ensayos_simulador.json` pasan a `extras/AI Integration/`, junto a los scripts. Antes estaban en `datasets_procesados/placas/` y `datasets_procesados/simulador/`.
+- Al estar fuera de las carpetas ignoradas, **se suben a Git**. Los datos (`datasets_simulador/` y `datasets_procesados/`) siguen sin subirse.
+- `grabador_serie.py` (`REGISTRO_PLACAS`) y `exportar_edge_impulse.py` (`ORIGENES`) leen y escriben la nueva ruta. Las grabaciones y los resultados siguen en `datasets_procesados/<origen>/<ensayo>/`, y las rutas de cada entrada se siguen contando desde `datasets_procesados/placas/`. No cambian claves, valores ni variables de configuración.
+- Si falta `ensayos_simulador.json`, el exportador lo crea con el bloque `"general"` por defecto (`PARAMETROS_GENERALES_SIMULADOR`, como hace el grabador con las placas) y `"ensayos"` vacío, y pide rellenarlo. Se sube ya creado, vacío.
+- Readme de *AI Integration*, `guia_exportacion.md` y `datasets_simulador/readme.md` actualizados.
+
+**Por qué.**
+- El registro del simulador se escribe a mano y no se puede regenerar, pero estaba dentro de una carpeta ignorada por Git. Solo existía en el PC donde se escribió: en otro ordenador (Ubuntu/Windows), o tras borrar `datasets_procesados/`, no había registro y el exportador se paraba. Además, nadie creaba `datasets_procesados/simulador/`.
+- Ahora los registros son iguales en todos los ordenadores, y `datasets_procesados/simulador/` se puede borrar para liberar espacio: se regenera exportando. `datasets_procesados/placas/` no se debe borrar, porque contiene las grabaciones, que son irrepetibles.
+
+**Verificación.** Copia de `AI Integration/` en una carpeta temporal, con un ensayo sintético del simulador:
+
+| Caso | Resultado |
+|---|---|
+| Simulador sin registro | Se crea `ensayos_simulador.json` en `AI Integration/` con `general` y `ensayos: []`; el exportador se para con el aviso |
+| Simulador con un ensayo | Exporta; resultados en `datasets_procesados/simulador/<ensayo>/` |
+| Placas sin registro | Mensaje de siempre: se crea con la primera grabación |
+| El grabador apunta un ensayo | `ensayos_placas.json` se crea en `AI Integration/`; el exportador lo exporta y añade `parametros_usados`, `revision`… |
+| Se borra `datasets_procesados/` | Los registros siguen ahí. El simulador se vuelve a exportar igual; el ensayo de placas se salta con aviso (falta su crudo) |
+| `git check-ignore` | Los dos registros se suben; `datasets_procesados/…` y `datasets_simulador/…` siguen ignorados |
+
+**Memoria.** Capítulo 5 (registro de ensayos; tabla de ficheros). Hecho.
 
 ### 2026-12-01 · Parejas observadas fuera de la composición: se calibran y se muestran
 Rama: `clasificador-estados`

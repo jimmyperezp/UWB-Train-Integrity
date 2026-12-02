@@ -5,7 +5,7 @@ Aquí va una carpeta por cada ensayo del simulador, tal como la genera el simula
 `coord/rx_crd.csv`, `coord/uwb_crd.csv` y `coord/imu_crd.csv`.
 
 El contenido de esta carpeta **no se sube a Git** (pesa mucho): solo este archivo.
-Para procesar un ensayo, añádelo a `datasets_procesados/simulador/ensayos_simulador.json`
+Para procesar un ensayo, añádelo a `ensayos_simulador.json` (en la carpeta `AI Integration/`)
 (ver `guia_exportacion.md`). Cómo generar un ensayo está en el repositorio del simulador
 (`Simulador-CARLA`, `docs/guia_simulador.md`).
 

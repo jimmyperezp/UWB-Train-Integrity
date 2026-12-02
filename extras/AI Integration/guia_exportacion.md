@@ -37,7 +37,7 @@ El resto (`TECLAS`, `FASE_INICIAL`, `VER_MONITOR`…) normalmente no se toca.
 - `datasets_procesados/placas/<ensayo>/crudo/`: crudo, marcas y monitor serie.
 - `datasets_procesados/placas/<ensayo>/resumen_<ensayo>.json`: fecha, datos de la grabación y una
   `descripcion` vacía.
-- La entrada del ensayo en `datasets_procesados/placas/ensayos_placas.json` (la añade el grabador).
+- La entrada del ensayo en `ensayos_placas.json`, en la carpeta `AI Integration/` (la añade el grabador; se sube a Git).
 
 **Después (opcional, cuando quieras):** abre el `resumen_<ensayo>.json` y escribe en `"descripcion"` qué hiciste
 en el ensayo. El exportador no la toca.
@@ -91,7 +91,7 @@ Cómo generar el ensayo está en la guía del repositorio del simulador (`Simula
 Solo se aceptan ensayos del formato actual del simulador (`coord/rx_crd.csv` y `coord/uwb_crd.csv`).
 
 1. Copia la carpeta del ensayo, tal como la da el simulador, dentro de `datasets_simulador/`.
-2. Añade su entrada en `datasets_procesados/simulador/ensayos_simulador.json` (a mano, dentro de `"ensayos"`):
+2. Añade su entrada en `ensayos_simulador.json`, en la carpeta `AI Integration/` (a mano, dentro de `"ensayos"`):
    ```json
    {
      "nombre": "desacople_v3_v4",
@@ -148,7 +148,8 @@ reaprovechar: el grabador ya no las aceptaría. Las del simulador sí se regener
 | `El coordinador se ha reiniciado durante la grabación` | Lo grabado hasta ahí se conserva y queda apuntado. Repite el ensayo con otro nombre o sobrescríbelo |
 | `ensayos_placas.json no es un JSON válido (línea X, columna Y)` | Se quedó mal al editarlo a mano (suele ser una coma de más o de menos). Corrige esa línea. El grabador lo comprueba antes de grabar |
 | `NO se ha podido apuntar el ensayo en ensayos_placas.json` | La grabación está guardada. Copia la entrada que muestra el grabador dentro de `"ensayos"` |
-| `AVISO: <ensayo> no se ha exportado: no existe su CSV en crudo` | La carpeta del ensayo se borró a mano. Borra también su entrada en `ensayos_placas.json` |
+| `AVISO: <ensayo> no se ha exportado: no existe su CSV en crudo` | La grabación no está en este ordenador: se borró (o se borró `datasets_procesados/`), o se grabó en otro PC. Si no la vas a recuperar, borra su entrada en `ensayos_placas.json` |
+| `No existía el registro de ensayos del simulador: se ha creado vacío` | Se ha creado `ensayos_simulador.json` en `AI Integration/`. Añade tus ensayos (apartado 4) y vuelve a ejecutar |
 | `aviso de calibración: ...` | No impide exportar. Indica una calibración que conviene revisar (tardía, incompleta, sin referencia o con ciclos que no son OK). Qué significa cada uno: `readme.md`, apartado «Calibración» |
 | `No están en ensayos_placas.json: [...]` | Un nombre de `ENSAYOS` está mal escrito. El mensaje lista los ensayos registrados |
 | `El nombre del ensayo ... no es válido` | Quita espacios, tildes y caracteres especiales de `ENSAYO` |

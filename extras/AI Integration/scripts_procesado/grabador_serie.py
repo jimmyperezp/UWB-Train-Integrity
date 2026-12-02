@@ -9,8 +9,9 @@ Lee lo que imprime el coordinador y guarda, en datasets_procesados/placas/<ENSAY
   crudo/marcas_<ensayo>.csv     las marcas de fase pulsadas durante el ensayo
   crudo/monitor_<ensayo>.txt    todo el monitor serie, tal cual llega (con la hora del PC)
   resumen_<ensayo>.json         fecha, descripción (vacía, para rellenarla a mano) y datos de la grabación
-Y apunta el ensayo en datasets_procesados/placas/ensayos_placas.json (lo crea si no existe),
-para que el exportador lo encuentre.
+Y apunta el ensayo en el registro de las placas, ensayos_placas.json (en extras/AI Integration/,
+fuera de datasets_procesados; lo crea si no existe), para que el exportador lo encuentre.
+El registro se sube a Git; datasets_procesados no, y se puede borrar entera sin perderlo.
 
 Si ya existe un ensayo con ese nombre, pregunta si se sobrescribe (se borra entero, también lo exportado).
 
@@ -59,7 +60,8 @@ VER_MONITOR = False         # True: muestra todo el monitor serie. False: solo u
 
 RAIZ = Path(__file__).resolve().parent.parent          # extras/AI Integration
 CARPETA_PLACAS = RAIZ / 'datasets_procesados' / 'placas'
-REGISTRO_PLACAS = CARPETA_PLACAS / 'ensayos_placas.json'
+REGISTRO_PLACAS = RAIZ / 'ensayos_placas.json'               # Fuera de datasets_procesados: se sube a Git
+# Las rutas de cada entrada del registro se cuentan desde CARPETA_PLACAS
 NOMBRE_VALIDO = re.compile(r'^[A-Za-z0-9_-]+$')
 
 # Parámetros generales con los que se crea ensayos_placas.json la primera vez (luego se editan allí)

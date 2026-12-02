@@ -19,6 +19,8 @@ Requisitos: Python 3.9 o superior con `pandas`, `numpy` y, para grabar, `pyseria
 AI Integration/
 ├── readme.md
 ├── guia_exportacion.md
+├── ensayos_placas.json             registro de ensayos de las placas (lo escriben los scripts; se sube a Git)
+├── ensayos_simulador.json          registro de ensayos del simulador (se escribe a mano; se sube a Git)
 │
 ├── scripts_procesado/
 │   ├── formato_crudo.py            definición del CSV en crudo (común a simulador y placas)
@@ -34,7 +36,6 @@ AI Integration/
 │
 └── datasets_procesados/            todo lo que generan los scripts (NO se sube a Git: solo en local)
     ├── simulador/
-    │   ├── ensayos_simulador.json  registro de ensayos del simulador (se escribe a mano)
     │   └── <ensayo>/               p. ej. desacople/
     │       ├── crudo/
     │       │   ├── crudo_<ensayo>.csv
@@ -46,7 +47,6 @@ AI Integration/
     │       │   └── LOST_INTEGRITY.<ensayo>.csv
     │       └── resumen_<ensayo>.json
     └── placas/
-        ├── ensayos_placas.json     registro de ensayos de las placas (lo escriben los scripts)
         └── <ensayo>/               p. ej. prueba_04/
             ├── crudo/
             │   ├── crudo_<ensayo>.csv
@@ -61,7 +61,12 @@ AI Integration/
 ```
 
 Ni `datasets_simulador/` ni `datasets_procesados/` se suben a Git (`.gitignore`): los datos viven solo en el PC
-donde se graban y procesan. Las grabaciones de vía real son irrepetibles, así que conviene guardar una copia de
+donde se graban y procesan. Los dos **registros de ensayos** sí se suben: están fuera de esas carpetas para
+que sean los mismos en todos los ordenadores y para que no se pierdan al borrar resultados.
+- `datasets_procesados/simulador/` se puede borrar entera (por ejemplo, para liberar espacio): todo se regenera
+  volviendo a exportar, mientras se conserven `datasets_simulador/` y el registro.
+- `datasets_procesados/placas/` **no**: contiene las grabaciones (`<ensayo>/crudo/`), que no se pueden regenerar.
+  Para liberar espacio ahí, borra solo `revision/` y `edge_impulse/` de cada ensayo. Las grabaciones de vía real son irrepetibles, así que conviene guardar una copia de
 `datasets_procesados/placas/` fuera del repositorio.
 
 Las rutas son fijas: los scripts las conocen y no hay que escribirlas en ningún sitio.
@@ -124,7 +129,7 @@ placas ─────grabador_serie───────►┘
 
 ## Registros de ensayos
 
-### `datasets_procesados/placas/ensayos_placas.json`
+### `ensayos_placas.json`
 
 Lo escriben los scripts. **Solo se edita a mano `"general"`**, que se aplica a lo que se exporte después.
 
@@ -155,13 +160,17 @@ Lo escriben los scripts. **Solo se edita a mano `"general"`**, que se aplica a l
   entrada del ensayo al terminar la grabación (`nombre`, `crudo`, `marcas`, `resumen`). Si el ensayo se
   sobrescribe, su entrada se sustituye.
 - El **exportador** añade a la entrada los parámetros con los que se exportó y las rutas de los resultados.
-- Las rutas se cuentan desde la carpeta `placas/`.
+- Las rutas se cuentan desde la carpeta `datasets_procesados/placas/`.
+- Si se borra la grabación de un ensayo (o `datasets_procesados/` entera), su entrada sigue aquí: al exportarlo,
+  el exportador avisa y lo salta. Para quitarlo del todo, borra su entrada.
+- En otro ordenador, las entradas aparecen igual, pero sin sus grabaciones, que no se suben a Git.
 - `calibracion_n_medidas`, `calibracion_min_medidas` y `tope_ciclos_sin_ver` deben coincidir con `LINK_REF_SAMPLES` (30),
   `LINK_REF_MIN_SAMPLES` (3) y `UNSEEN_CYCLES_CAP` (10) del coordinador (`link_references.h`).
 
-### `datasets_procesados/simulador/ensayos_simulador.json`
+### `ensayos_simulador.json`
 
-Se escribe **a mano**: tiene lo que no se puede deducir de los datos del simulador.
+Se escribe **a mano**: tiene lo que no se puede deducir de los datos del simulador. Si no existe, el
+exportador lo crea con los valores de `"general"` de abajo y `"ensayos"` vacío, y pide que se rellene.
 
 ```json
 {
