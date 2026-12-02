@@ -322,8 +322,6 @@ void inactiveDevice(DW1000Device *device){
     uint8_t origin_short_addr = device->getShortAddressHeader();
     Serial.print("Lost connection with device: ");
     Serial.println(origin_short_addr, HEX);
-    
-    bool node_disconnected = false;
 
     for(int i = 0; i < amount_devices; i++){
         if(Existing_devices[i].short_addr == origin_short_addr){
@@ -331,7 +329,6 @@ void inactiveDevice(DW1000Device *device){
             Existing_devices[i].active = false; //sets it as inactive, but doesn's delete it.
             
             if(Existing_devices[i].is_node){
-                node_disconnected = true;
                 amount_active_nodes--;
             }
             
@@ -365,7 +362,7 @@ int16_t getClosestNodeAddress(){
 
     for(int i = 0; i<amount_measurements; i++){
 
-        if(measurements[i].active && measurements[i].short_addr_origin == own_short_addr){
+        if((measurements[i].active) && (measurements[i].short_addr_origin == own_short_addr)){
 
             examined_node_short_addr_header = measurements[i].short_addr_dest;
 
@@ -509,7 +506,8 @@ int searchMeasure(uint8_t own_sa,uint8_t dest_sa){
     
     for (int i=0 ; i < amount_measurements ; i++){
 
-        if ((measurements[i].short_addr_origin == own_sa)&&(measurements[i].short_addr_dest == dest_sa) || (measurements[i].short_addr_origin == dest_sa)&&(measurements[i].short_addr_dest == own_sa)  ) {
+        if ( ((measurements[i].short_addr_origin == own_sa) && (measurements[i].short_addr_dest == dest_sa)) ||
+        ((measurements[i].short_addr_origin == dest_sa) && (measurements[i].short_addr_dest == own_sa)) ) {    
             return i; 
             // If found, returns the index
         }
@@ -806,7 +804,7 @@ void modelDataReport(byte* data){
 void showJSONData(){
     //Converts data to a JSON format. This way, the python app reads the serial monitor and plots the results.
 
-    StaticJsonDocument<1024> json_doc; //Saves up 1024 Bytes of the stack to show the JSON
+    JsonDocument json_doc; //Saves up 1024 Bytes of the stack to show the JSON
 
     //The JSON will have the next structure: 
     /*
@@ -837,14 +835,14 @@ void showJSONData(){
     last_KK_plot_timestamp = current_time;
 
     //2: I create the field "measures":
-    JsonArray measures_array = json_doc.createNestedArray("measures");
+    JsonArray measures_array = json_doc["measures"].to<JsonArray>();
 
     for(int i = 0; i<amount_measurements;i++){
         if(measurements[i].active){
             
             //3: I save each valid measure in a new object inside the "measures" field
 
-            JsonObject measure = measures_array.createNestedObject();
+            JsonObject measure = measures_array.add<JsonObject>();
 
             // To save the short addresses: 1 char for each character, and 1 for the ending value (\0)
             char origin[3];
