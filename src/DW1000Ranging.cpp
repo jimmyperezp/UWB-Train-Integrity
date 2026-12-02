@@ -1258,8 +1258,7 @@ void DW1000RangingClass::transmitPoll(DW1000Device* myDistantDevice) {
 		memcpy(data+SHORT_MAC_LEN+2, myDistantDevice->getByteShortAddress(), 2);
 		
 		//4 --> Add the reply time for the targeted device
-		uint16_t replyTime = DEFAULT_REPLY_DELAY_TIME;
-		myDistantDevice->setReplyTime(replyTime);
+		uint16_t replyTime = REPLY_TX_DELAY_US; // The responder uses it to delay its POLL_ACK and RANGE_REPORT		myDistantDevice->setReplyTime(replyTime);
 		memcpy(data+SHORT_MAC_LEN+4, &replyTime, sizeof(uint16_t));
 
 		//5 --> Add the boardType of the initiator
@@ -1353,7 +1352,7 @@ void DW1000RangingClass::transmitRange(DW1000Device* myDistantDevice) {
 
 
 		//4 --> delay sending the message and remember expected future sent timestamp
-		DW1000Time deltaTime = DW1000Time(_replyDelayTimeUS, DW1000Time::MICROSECONDS);
+		DW1000Time deltaTime = DW1000Time(RANGE_TX_DELAY_US, DW1000Time::MICROSECONDS);
 		myDistantDevice->timeRangeSent = DW1000.setDelay(deltaTime);
 
 		//5 --> ShortAddress of the device
@@ -1687,7 +1686,7 @@ uint16_t DW1000RangingClass::encodeDistance(float distance_m){
 	float cm = distance_m * 100.0f;
 	if(cm < 0.0f) cm = 0.0f;
 	if(cm > 65535.0f) cm = 65535.0f;
-	return (uint16_t)cm;
+	return (uint16_t)lroundf(cm);
 }
 
 
