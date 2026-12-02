@@ -210,15 +210,10 @@ Download & install the *espressif Systems* boards.
 
 #### PlatformIO
 
-> The VsCode extension PlatformIO was used to program the Nucleo F429ZI boards
+> The VsCode extension PlatformIO has been used to alternatively program the Nucleo F429ZI and the ESP32-UWB boards
 
 <img src="https://upload.wikimedia.org/wikipedia/commons/c/cd/PlatformIO_logo.svg" alt="platformIO" width="100" height="100" align = "right"/>
 
-These boards do include a debugger in them. Clearly, this is a feature worth taking into consideration.  
-To maximize this board's capacities, the selected option was using the VsCode extension *PlatformIO*  
-
-This tool also supports the esp32 boards, so it can be used to program all of the devices. 
-However, its main limitation is the availability of only one serial monitor. If the intended application needs only one SM, then this software is clearly the best option.
 
 PlatformIO's setup is made via the *platformio.ini* file created inside the project. In it, the following parameters must be declared and specified:
 
@@ -232,7 +227,12 @@ PlatformIO's setup is made via the *platformio.ini* file created inside the proj
 
 </div>
 
-For example, the *platformio.ini* file in my case was the following: 
+##### Coding the Nucleo F429ZI
+
+*platformio.ini* file:
+
+(For more examples and details on the *.ini* file's configuration, check the [PlatformIO ini official guide](https://docs.platformio.org/en/latest/projectconf/index.html))
+
 
 ```ini 
 [platformio]
@@ -263,11 +263,6 @@ build_src_filter = -<*> +<centralizar_N_slaves/master.cpp>
 
 The **Key** declaration is the library dependency. This way, any change I make locally on the computer in which I'm developing the library is taken into consideration when uploading code to the boards using platformIO.  
 Make sure this dependency is well declared.
-
-For more examples and details on the *.ini* file's configuration, check the [PlatformIO ini official guide](https://docs.platformio.org/en/latest/projectconf/index.html)
-
-
-##### Coding the Nucleo F429ZI
 
 It is clear then, that the stm32 boards have been programmed using platformIO. However, as mentioned before, some code changes must be taken into consideration when uploading the code directly to them.  
 Basically, the SPI and pin definitions previously defined for the esp32 boards is no longer valid.  
@@ -342,11 +337,42 @@ void initHardware(){
 
 }
 }
+```
 
 
+##### Coding the ESP32-UWB
+
+(Declarations used in the "inartrans" computer, running linux)
+
+```ini 
+[platformio]
+src_dir = /home/inartrans1/Documents/Jimmy/TFM/UWB-Train-Integrity/example/Chain token passing/Coordinator
+
+[env:esp32dev]
+platform = espressif32
+board = esp32dev
+framework = arduino
+monitor_speed = 115200
+upload_speed = 921600
+lib_ldf_mode = chain+
+lib_deps =
+    symlink:///home/inartrans1/Documents/Jimmy/TFM/UWB-Train-Integrity
+    symlink:///home/inartrans1/snap/arduino/97/Arduino/libraries/ArduinoJson
 
 ```
 
+In order to open a specific serial monitor (to pick from all of the connected devices), first open up a terminal and run: 
+
+```
+ls -l /dev/serial/by-id/
+```
+This will "answer" with all of the available serial connections. Then, identify the desired one (by unplugging and plugging again).
+
+Then, open up a new PIO terminal, and run: 
+
+```
+pio device monitor -p /dev/<port> -b 115200
+```
 
 
 <br><br>
