@@ -69,6 +69,7 @@ from formato_crudo import COL_CICLO, COL_TIEMPO, MARCA_DESDE_CICLO, MARCA_FASE
 ORIGEN = 'SIMULADOR'           # 'PLACAS' o 'SIMULADOR'
 # ENSAYOS = ['ensayo_inicial_v2']          # Lista de ensayos a exportar, p. ej. ['prueba_04'], o 'TODOS' (todos los del registro)
 ENSAYOS =  [
+    
     "batch1_nominal0_r1",
     "batch1_nominal0_r2",
     "batch1_nominal0_red_r1",
@@ -86,8 +87,54 @@ ENSAYOS =  [
     "batch1_brk_100s",
     "batch1_brk_100s_red",
     "batch1_spd_15",
-    "batch1_spd_15_red"
-  ]
+    "batch1_spd_15_red",
+    "batch1_spd_20",
+    "batch1_spd_20_red",
+    "batch1_spd_28",
+    "batch1_spd_28_red",
+    "batch1_spd_30",
+    "batch1_spd_30_red",
+    "batch1_dec_c0_50s",
+    "batch1_dec_c0_50s_red",
+    "batch1_dec_c0_90s",
+    "batch1_dec_c0_90s_red",
+    "batch1_dec_c1_50s",
+    "batch1_dec_c1_50s_red",
+    "batch1_dec_c1_90s",
+    "batch1_dec_c1_90s_red",
+    "batch1_dec_c2_50s",
+    "batch1_dec_c2_50s_red",
+    "batch1_dec_c2_90s",
+    "batch1_dec_c2_90s_red",
+    "batch1_dec_c3_50s",
+    "batch1_dec_c3_50s_red",
+    "batch1_dec_c3_90s",
+    "batch1_dec_c3_90s_red",
+    "batch1_pre_c0_20s",
+    "batch1_pre_c0_20s_red",
+    "batch1_pre_c0_40s",
+    "batch1_pre_c0_40s_red",
+    "batch1_pre_c1_20s",
+    "batch1_pre_c1_20s_red",
+    "batch1_pre_c1_40s",
+    "batch1_pre_c1_40s_red",
+    "batch1_pre_c2_20s",
+    "batch1_pre_c2_20s_red",
+    "batch1_pre_c2_40s",
+    "batch1_pre_c2_40s_red",
+    "batch1_pre_c3_20s",
+    "batch1_pre_c3_20s_red",
+    "batch1_pre_c3_40s",
+    "batch1_pre_c3_40s_red",
+    "batch1_fail_c0",
+    "batch1_fail_c0_red",
+    "batch1_fail_c1",
+    "batch1_fail_c1_red",
+    "batch1_fail_c2",
+    "batch1_fail_c2_red",
+    "batch1_fail_c3",
+    "batch1_fail_c3_red"
+]
 
 # ===========================================================================
 

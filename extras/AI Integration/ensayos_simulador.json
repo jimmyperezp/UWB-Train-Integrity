@@ -6,5 +6,1201 @@
     "tope_ciclos_sin_ver": 10,
     "periodo_nominal_ms": 1000
   },
-  "ensayos": []
+  "ensayos": [
+    {
+      "nombre": "batch1_nominal0_r1",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 0 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/nominal0_r1",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_nominal0_r2",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 0 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/nominal0_r2",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_nominal0_red_r1",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 0 m/s; 3 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/nominal0_red_r1",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 42.56,
+          "fin_s": 46.77
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 57.7,
+          "fin_s": 63.17
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 144.19,
+          "fin_s": 147.85
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_nominal0_red_r2",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 0 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/nominal0_red_r2",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w2",
+          "inicio_s": 110.4,
+          "fin_s": 112.84
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 121.57,
+          "fin_s": 124.94
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 170.17,
+          "fin_s": 174.7
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 174.68,
+          "fin_s": 178.92
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_nominal_r1",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/nominal_r1",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_nominal_r2",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/nominal_r2",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_nominal_r3",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/nominal_r3",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_nominal_r4",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/nominal_r4",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_nominal_red_r1",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/nominal_red_r1",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w1",
+          "inicio_s": 106.76,
+          "fin_s": 110.21
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 126.99,
+          "fin_s": 132.83
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 144.5,
+          "fin_s": 150.01
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 157.74,
+          "fin_s": 160.03
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_nominal_red_r2",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 25 m/s; 3 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/nominal_red_r2",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w2",
+          "inicio_s": 50.32,
+          "fin_s": 52.97
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 52.41,
+          "fin_s": 55.95
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 151.95,
+          "fin_s": 155.73
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_nominal_red_r3",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 25 m/s; 5 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/nominal_red_r3",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 47.51,
+          "fin_s": 51.49
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 111.32,
+          "fin_s": 116.96
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 126.5,
+          "fin_s": 131.7
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 153.72,
+          "fin_s": 156.63
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 166.66,
+          "fin_s": 170.32
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_nominal_red_r4",
+      "descripcion": "Campaña batch1. Nominal; 180 s, arranque a 25 m/s; 2 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/nominal_red_r4",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 120.64,
+          "fin_s": 124.05
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 133.88,
+          "fin_s": 137.68
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_brk_50s",
+      "descripcion": "Campaña batch1. Frenado a 50 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/brk_50s",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_brk_50s_red",
+      "descripcion": "Campaña batch1. Frenado a 50 s; 180 s, arranque a 25 m/s; 5 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/brk_50s_red",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 66.4,
+          "fin_s": 70.47
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 97.68,
+          "fin_s": 102.79
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 137.1,
+          "fin_s": 140.61
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 165.88,
+          "fin_s": 169.76
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 166.74,
+          "fin_s": 169.97
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_brk_100s",
+      "descripcion": "Campaña batch1. Frenado a 100 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/brk_100s",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_brk_100s_red",
+      "descripcion": "Campaña batch1. Frenado a 100 s; 180 s, arranque a 25 m/s; 3 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/brk_100s_red",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 52.59,
+          "fin_s": 57.44
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 137.31,
+          "fin_s": 139.97
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 158.5,
+          "fin_s": 161.77
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_spd_15",
+      "descripcion": "Campaña batch1. Cambio de consigna a 15 m/s a 60 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/spd_15",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_spd_15_red",
+      "descripcion": "Campaña batch1. Cambio de consigna a 15 m/s a 60 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/spd_15_red",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w2",
+          "inicio_s": 87.62,
+          "fin_s": 91.21
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 121.37,
+          "fin_s": 123.87
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 143.83,
+          "fin_s": 149.32
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 150.08,
+          "fin_s": 154.94
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_spd_20",
+      "descripcion": "Campaña batch1. Cambio de consigna a 20 m/s a 60 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/spd_20",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_spd_20_red",
+      "descripcion": "Campaña batch1. Cambio de consigna a 20 m/s a 60 s; 180 s, arranque a 25 m/s; 3 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/spd_20_red",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 114.35,
+          "fin_s": 119.2
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 116.03,
+          "fin_s": 119.31
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 127.58,
+          "fin_s": 131.76
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_spd_28",
+      "descripcion": "Campaña batch1. Cambio de consigna a 28 m/s a 60 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/spd_28",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_spd_28_red",
+      "descripcion": "Campaña batch1. Cambio de consigna a 28 m/s a 60 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/spd_28_red",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w2",
+          "inicio_s": 87.26,
+          "fin_s": 92.38
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 111.51,
+          "fin_s": 115.79
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 121.65,
+          "fin_s": 127.44
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 171.19,
+          "fin_s": 174.07
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_spd_30",
+      "descripcion": "Campaña batch1. Cambio de consigna a 30 m/s a 60 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/spd_30",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_spd_30_red",
+      "descripcion": "Campaña batch1. Cambio de consigna a 30 m/s a 60 s; 180 s, arranque a 25 m/s; 2 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/spd_30_red",
+      "evento_s": null,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w1",
+          "inicio_s": 86.01,
+          "fin_s": 89.48
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 113.17,
+          "fin_s": 115.7
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_dec_c0_50s",
+      "descripcion": "Campaña batch1. Desacople del enganche 0 (crd-w1) a 50 s, rotura a 50.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/dec_c0_50s",
+      "evento_s": 50.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_dec_c0_50s_red",
+      "descripcion": "Campaña batch1. Desacople del enganche 0 (crd-w1) a 50 s, rotura a 50.005 s; 180 s, arranque a 25 m/s; 2 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/dec_c0_50s_red",
+      "evento_s": 50.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 66.92,
+          "fin_s": 72.68
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 148.82,
+          "fin_s": 153.3
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_dec_c0_90s",
+      "descripcion": "Campaña batch1. Desacople del enganche 0 (crd-w1) a 90 s, rotura a 90.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/dec_c0_90s",
+      "evento_s": 90.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_dec_c0_90s_red",
+      "descripcion": "Campaña batch1. Desacople del enganche 0 (crd-w1) a 90 s, rotura a 90.005 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/dec_c0_90s_red",
+      "evento_s": 90.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 75.28,
+          "fin_s": 80.1
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 88.28,
+          "fin_s": 93.34
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 132.7,
+          "fin_s": 137.2
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 170.68,
+          "fin_s": 175.25
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_dec_c1_50s",
+      "descripcion": "Campaña batch1. Desacople del enganche 1 (w1-w2) a 50 s, rotura a 50.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/dec_c1_50s",
+      "evento_s": 50.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_dec_c1_50s_red",
+      "descripcion": "Campaña batch1. Desacople del enganche 1 (w1-w2) a 50 s, rotura a 50.005 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/dec_c1_50s_red",
+      "evento_s": 50.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 52.94,
+          "fin_s": 57.9
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 75.24,
+          "fin_s": 80.83
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 137.68,
+          "fin_s": 142.02
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 151.52,
+          "fin_s": 153.66
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_dec_c1_90s",
+      "descripcion": "Campaña batch1. Desacople del enganche 1 (w1-w2) a 90 s, rotura a 90.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/dec_c1_90s",
+      "evento_s": 90.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_dec_c1_90s_red",
+      "descripcion": "Campaña batch1. Desacople del enganche 1 (w1-w2) a 90 s, rotura a 90.005 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/dec_c1_90s_red",
+      "evento_s": 90.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 105.27,
+          "fin_s": 110.85
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 112.39,
+          "fin_s": 118.27
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 113.89,
+          "fin_s": 118.21
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 168.31,
+          "fin_s": 173.04
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_dec_c2_50s",
+      "descripcion": "Campaña batch1. Desacople del enganche 2 (w2-w3) a 50 s, rotura a 50.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/dec_c2_50s",
+      "evento_s": 50.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_dec_c2_50s_red",
+      "descripcion": "Campaña batch1. Desacople del enganche 2 (w2-w3) a 50 s, rotura a 50.005 s; 180 s, arranque a 25 m/s; 5 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/dec_c2_50s_red",
+      "evento_s": 50.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w2",
+          "inicio_s": 97.56,
+          "fin_s": 102.52
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 114.66,
+          "fin_s": 118.33
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 116.8,
+          "fin_s": 118.87
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 134.75,
+          "fin_s": 139.8
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 137.82,
+          "fin_s": 143.4
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_dec_c2_90s",
+      "descripcion": "Campaña batch1. Desacople del enganche 2 (w2-w3) a 90 s, rotura a 90.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/dec_c2_90s",
+      "evento_s": 90.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_dec_c2_90s_red",
+      "descripcion": "Campaña batch1. Desacople del enganche 2 (w2-w3) a 90 s, rotura a 90.005 s; 180 s, arranque a 25 m/s; 2 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/dec_c2_90s_red",
+      "evento_s": 90.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 120.86,
+          "fin_s": 125.17
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 157.44,
+          "fin_s": 160.51
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_dec_c3_50s",
+      "descripcion": "Campaña batch1. Desacople del enganche 3 (w3-w4) a 50 s, rotura a 50.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/dec_c3_50s",
+      "evento_s": 50.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_dec_c3_50s_red",
+      "descripcion": "Campaña batch1. Desacople del enganche 3 (w3-w4) a 50 s, rotura a 50.005 s; 180 s, arranque a 25 m/s; 5 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/dec_c3_50s_red",
+      "evento_s": 50.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w1",
+          "inicio_s": 103.11,
+          "fin_s": 106.19
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 113.11,
+          "fin_s": 116.42
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 130.27,
+          "fin_s": 134.14
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 143.47,
+          "fin_s": 148.67
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 146.98,
+          "fin_s": 151.75
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_dec_c3_90s",
+      "descripcion": "Campaña batch1. Desacople del enganche 3 (w3-w4) a 90 s, rotura a 90.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/dec_c3_90s",
+      "evento_s": 90.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_dec_c3_90s_red",
+      "descripcion": "Campaña batch1. Desacople del enganche 3 (w3-w4) a 90 s, rotura a 90.005 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/dec_c3_90s_red",
+      "evento_s": 90.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 63.24,
+          "fin_s": 67.79
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 68.82,
+          "fin_s": 71.05
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 134.08,
+          "fin_s": 137.15
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 166.33,
+          "fin_s": 171.71
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_pre_c0_20s",
+      "descripcion": "Campaña batch1. Degradación del enganche 0 (crd-w1) desde 50 s durante 20 s, rotura a 70 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/pre_c0_20s",
+      "evento_s": 70.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_pre_c0_20s_red",
+      "descripcion": "Campaña batch1. Degradación del enganche 0 (crd-w1) desde 50 s durante 20 s, rotura a 70 s; 180 s, arranque a 25 m/s; 3 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/pre_c0_20s_red",
+      "evento_s": 70.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 87.04,
+          "fin_s": 92.88
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 110.91,
+          "fin_s": 114.61
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 129.69,
+          "fin_s": 134.82
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_pre_c0_40s",
+      "descripcion": "Campaña batch1. Degradación del enganche 0 (crd-w1) desde 50 s durante 40 s, rotura a 90 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/pre_c0_40s",
+      "evento_s": 90.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_pre_c0_40s_red",
+      "descripcion": "Campaña batch1. Degradación del enganche 0 (crd-w1) desde 50 s durante 40 s, rotura a 90 s; 180 s, arranque a 25 m/s; 5 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/pre_c0_40s_red",
+      "evento_s": 90.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 78.97,
+          "fin_s": 84.8
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 94.77,
+          "fin_s": 98.65
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 96.22,
+          "fin_s": 99.79
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 116.32,
+          "fin_s": 119.55
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 161.63,
+          "fin_s": 165.74
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_pre_c1_20s",
+      "descripcion": "Campaña batch1. Degradación del enganche 1 (w1-w2) desde 50 s durante 20 s, rotura a 70 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/pre_c1_20s",
+      "evento_s": 70.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_pre_c1_20s_red",
+      "descripcion": "Campaña batch1. Degradación del enganche 1 (w1-w2) desde 50 s durante 20 s, rotura a 70 s; 180 s, arranque a 25 m/s; 3 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/pre_c1_20s_red",
+      "evento_s": 70.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 50.66,
+          "fin_s": 55.62
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 84.51,
+          "fin_s": 90.18
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 138.75,
+          "fin_s": 141.08
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_pre_c1_40s",
+      "descripcion": "Campaña batch1. Degradación del enganche 1 (w1-w2) desde 50 s durante 40 s, rotura a 90 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/pre_c1_40s",
+      "evento_s": 90.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_pre_c1_40s_red",
+      "descripcion": "Campaña batch1. Degradación del enganche 1 (w1-w2) desde 50 s durante 40 s, rotura a 90 s; 180 s, arranque a 25 m/s; 3 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/pre_c1_40s_red",
+      "evento_s": 90.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 66.95,
+          "fin_s": 71.84
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 156.62,
+          "fin_s": 162.58
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 171.65,
+          "fin_s": 175.76
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_pre_c2_20s",
+      "descripcion": "Campaña batch1. Degradación del enganche 2 (w2-w3) desde 50 s durante 20 s, rotura a 70 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/pre_c2_20s",
+      "evento_s": 70.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_pre_c2_20s_red",
+      "descripcion": "Campaña batch1. Degradación del enganche 2 (w2-w3) desde 50 s durante 20 s, rotura a 70 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/pre_c2_20s_red",
+      "evento_s": 70.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w1",
+          "inicio_s": 85.86,
+          "fin_s": 88.92
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 90.96,
+          "fin_s": 96.83
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 150.09,
+          "fin_s": 153.5
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 167.25,
+          "fin_s": 172.21
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_pre_c2_40s",
+      "descripcion": "Campaña batch1. Degradación del enganche 2 (w2-w3) desde 50 s durante 40 s, rotura a 90 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/pre_c2_40s",
+      "evento_s": 90.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_pre_c2_40s_red",
+      "descripcion": "Campaña batch1. Degradación del enganche 2 (w2-w3) desde 50 s durante 40 s, rotura a 90 s; 180 s, arranque a 25 m/s; 3 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/pre_c2_40s_red",
+      "evento_s": 90.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 82.21,
+          "fin_s": 88.14
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 108.17,
+          "fin_s": 112.53
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 159.13,
+          "fin_s": 162.76
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_pre_c3_20s",
+      "descripcion": "Campaña batch1. Degradación del enganche 3 (w3-w4) desde 50 s durante 20 s, rotura a 70 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/pre_c3_20s",
+      "evento_s": 70.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_pre_c3_20s_red",
+      "descripcion": "Campaña batch1. Degradación del enganche 3 (w3-w4) desde 50 s durante 20 s, rotura a 70 s; 180 s, arranque a 25 m/s; 5 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/pre_c3_20s_red",
+      "evento_s": 70.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w2",
+          "inicio_s": 70.57,
+          "fin_s": 73.05
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 98.86,
+          "fin_s": 104.35
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 114.07,
+          "fin_s": 116.65
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 144.9,
+          "fin_s": 150.09
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 159.12,
+          "fin_s": 164.68
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_pre_c3_40s",
+      "descripcion": "Campaña batch1. Degradación del enganche 3 (w3-w4) desde 50 s durante 40 s, rotura a 90 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/pre_c3_40s",
+      "evento_s": 90.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_pre_c3_40s_red",
+      "descripcion": "Campaña batch1. Degradación del enganche 3 (w3-w4) desde 50 s durante 40 s, rotura a 90 s; 180 s, arranque a 25 m/s; 2 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/pre_c3_40s_red",
+      "evento_s": 90.0,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 114.22,
+          "fin_s": 118.18
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 123.84,
+          "fin_s": 129.79
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_fail_c0",
+      "descripcion": "Campaña batch1. Fallo por sobreesfuerzo del enganche 0 (crd-w1) desde 60 s, rotura a 120.91 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/fail_c0",
+      "evento_s": 120.91,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_fail_c0_red",
+      "descripcion": "Campaña batch1. Fallo por sobreesfuerzo del enganche 0 (crd-w1) desde 60 s, rotura a 120.91 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/fail_c0_red",
+      "evento_s": 120.91,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 73.75,
+          "fin_s": 77.32
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 87.95,
+          "fin_s": 93.6
+        },
+        {
+          "vagon": "w1",
+          "inicio_s": 139.71,
+          "fin_s": 144.84
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 147.25,
+          "fin_s": 151.59
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_fail_c1",
+      "descripcion": "Campaña batch1. Fallo por sobreesfuerzo del enganche 1 (w1-w2) desde 60 s, rotura a 120.945 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/fail_c1",
+      "evento_s": 120.945,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_fail_c1_red",
+      "descripcion": "Campaña batch1. Fallo por sobreesfuerzo del enganche 1 (w1-w2) desde 60 s, rotura a 120.945 s; 180 s, arranque a 25 m/s; 5 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/fail_c1_red",
+      "evento_s": 120.945,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w3",
+          "inicio_s": 90.83,
+          "fin_s": 96.74
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 94.63,
+          "fin_s": 98.16
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 100.55,
+          "fin_s": 105.1
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 119.34,
+          "fin_s": 124.92
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 175.51,
+          "fin_s": 178.72
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_fail_c2",
+      "descripcion": "Campaña batch1. Fallo por sobreesfuerzo del enganche 2 (w2-w3) desde 60 s, rotura a 121.005 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/fail_c2",
+      "evento_s": 121.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_fail_c2_red",
+      "descripcion": "Campaña batch1. Fallo por sobreesfuerzo del enganche 2 (w2-w3) desde 60 s, rotura a 121.005 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/fail_c2_red",
+      "evento_s": 121.005,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w4",
+          "inicio_s": 53.28,
+          "fin_s": 58.3
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 96.02,
+          "fin_s": 100.11
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 141.5,
+          "fin_s": 146.13
+        },
+        {
+          "vagon": "w3",
+          "inicio_s": 156.54,
+          "fin_s": 161.75
+        }
+      ]
+    },
+    {
+      "nombre": "batch1_fail_c3",
+      "descripcion": "Campaña batch1. Fallo por sobreesfuerzo del enganche 3 (w3-w4) desde 60 s, rotura a 121.105 s; 180 s, arranque a 25 m/s; sin episodios de nodos sin responder",
+      "carpeta_simulador": "batch1/fail_c3",
+      "evento_s": 121.105,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": []
+    },
+    {
+      "nombre": "batch1_fail_c3_red",
+      "descripcion": "Campaña batch1. Fallo por sobreesfuerzo del enganche 3 (w3-w4) desde 60 s, rotura a 121.105 s; 180 s, arranque a 25 m/s; 4 episodios de nodos sin responder (aleatorios)",
+      "carpeta_simulador": "batch1/fail_c3_red",
+      "evento_s": 121.105,
+      "etiqueta_tras_evento": "LOST_INTEGRITY",
+      "fin_s": null,
+      "nodos_sin_responder": [
+        {
+          "vagon": "w2",
+          "inicio_s": 89.1,
+          "fin_s": 93.81
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 109.18,
+          "fin_s": 112.69
+        },
+        {
+          "vagon": "w4",
+          "inicio_s": 149.76,
+          "fin_s": 153.48
+        },
+        {
+          "vagon": "w2",
+          "inicio_s": 161.43,
+          "fin_s": 166.61
+        }
+      ]
+    }
+
+
+  ]
 }
