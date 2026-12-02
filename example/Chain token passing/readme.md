@@ -139,7 +139,7 @@ The same calibration is applied by the Python scripts that build the training da
 
 ### Model inputs and AI prediction
 
-> Files: *model_features.h* / *model_features.cpp* · Model: *src/tinyML_inferencing.h* (Edge Impulse export)
+> Files: *model_features.h* / *model_features.cpp* · Model: Edge Impulse Arduino library (`detecci_n_de_estados_inferencing.h`), installed apart
 
 Each cycle, the coordinator turns its data into the **25 inputs** of the model, in the same order as the training CSVs:
 
@@ -173,7 +173,7 @@ Steps 2, 3 and 5 only exist with `DATA_REPORT_MODEL` (`USE_TINYML_MODEL`); the c
 | *Coordinator/model_features.h / .cpp* | Raw row in fixed positions and the 25 model inputs |
 | *Node/Node.ino* | Node FSM: ranging, token handoff to its son, building its block and forwarding the report to its parent |
 | *src/DW1000Ranging.h / .cpp* (library) | Messages, `DATA_REPORT_MODEL` format, encoding and decoding |
-| *src/tinyML_inferencing.h* and Edge Impulse folders (library) | Exported TinyML model |
+| Edge Impulse Arduino library (installed apart, not in this repository) | Exported TinyML model. Only compiled with `AI_DEPLOYMENT = true` |
 
 <br><br>
 
@@ -192,6 +192,13 @@ At the top of *Coordinator.ino*:
 | `KAMADA_KAWAI_PLOTTING` | `false` | JSON output for the Kamada-Kawai plotter (*extras*) |
 | `RX_DISTANCE_PLOTTING` | `false` | CSV output for the RX power-distance study (*extras*) |
 | `DEBUG_COORDINATOR` | `false` | Debug messages of the FSM |
+
+At the top of *Node.ino*, `DEVICE_ADDR` sets the address of the node (a different one for each board). It can also be set from outside without editing the code, e.g. with one PlatformIO environment per board:
+
+```ini
+[env:B1]
+build_flags = '-DDEVICE_ADDR="B1:00:5B:D5:A9:9A:E2:9C"'
+```
 
 Composition, calibration and model constants are at the top of their *.h* files (`COMPOSITION_WINDOW_CYCLES`, `LINK_REF_SAMPLES`, `LINK_REF_MIN_SAMPLES`, `UNSEEN_CYCLES_CAP`). The calibration values must match the ones used by the Python scripts to build the datasets.
 

@@ -62,6 +62,15 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-12-02 · Dirección del nodo configurable desde fuera (PlatformIO)
+Rama: `clasificador-estados`
+
+**Qué.** En `Node.ino`, `#define DEVICE_ADDR` queda dentro de `#ifndef DEVICE_ADDR … #endif`. Si la dirección llega definida desde fuera (por ejemplo, con `build_flags = '-DDEVICE_ADDR="B1:…"'` en un entorno de PlatformIO), se usa esa; si no, la del código, como siempre. También se actualizan las referencias al modelo en el readme y en el comentario de `AI_DEPLOYMENT`: ahora es una librería de Edge Impulse instalada aparte (ver commits `ee72163` y `815facc`, del autor).
+
+**Por qué.** Con PlatformIO se usa un entorno por placa (`[env:B1]`, `[env:B2]`…), cada uno con su dirección y su puerto. Así no hay que editar el código antes de programar cada nodo, y no se le puede subir a una placa la dirección de otra. Sin el `#ifndef`, el `#define` del código pisaría el de PlatformIO y todos los nodos tendrían la misma dirección.
+
+**Verificación.** Se ha pasado el bloque por el preprocesador: sin definición externa da `"B2:00:5B:D5:A9:9A:E2:9C"`, y con `-DDEVICE_ADDR="B4:…"` da la B4, sin aviso de redefinición. En el IDE de Arduino no cambia nada.
+
 ### 2026-12-02 · Registros de ensayos fuera de `datasets_procesados/` y subidos a Git
 Rama: `clasificador-estados`
 

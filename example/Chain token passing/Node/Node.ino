@@ -15,7 +15,9 @@ const uint8_t PIN_IRQ = 34; // irq pin
 const uint8_t PIN_SS = 4;   // spi select pin
 
 /*Device's own definitions*/
+#ifndef DEVICE_ADDR   // Can be set from outside (e.g. build_flags of each PlatformIO environment)
 #define DEVICE_ADDR "B2:00:5B:D5:A9:9A:E2:9C" 
+#endif
 uint8_t own_short_addr = 0; 
 uint16_t Adelay = 16580;
 

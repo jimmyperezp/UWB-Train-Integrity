@@ -23,7 +23,7 @@ const uint8_t PIN_SS = 4;   // spi select pin
 #define COMPOSITION_OUTPUT true     // Shows, every cycle, the train composition and the state of each link (COMPOSITION and LINKS sections)
 #define RAW_DATA_OUTPUT true        // Prints every cycle a CSV row ("RAW_DATA:"). The python script will read it & build the CSVs
 #define FEATURES_OUTPUT false       // Shows the values that will "enter" the TinyML model. Not very useful
-#define AI_DEPLOYMENT false         // Runs the TinyML model every cycle (src/tinyML_inferencing.h) and shows the predicted train status
+#define AI_DEPLOYMENT false         // Runs the TinyML model every cycle (Edge Impulse library, installed apart) and shows the predicted train status
                          
 #if AI_DEPLOYMENT
     #include <detecci_n_de_estados_inferencing.h>
