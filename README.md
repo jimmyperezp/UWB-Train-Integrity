@@ -32,6 +32,7 @@ This updated version:  [Changes made](#major-changes-made-on-this-librarys-versi
     - [Arduino IDE](#arduino-ide)
     - [PlatformIO](#platformio)
         - [Coding the Nucleo F429ZI : Pin definitions](#coding-the-nucleo-f429zi)
+        - [Coding the ESP32-UWB using PlatformIO](#coding-the-esp32-uwb)
 8. [Project status](#project-status)
 
 <br><br>
@@ -383,6 +384,6 @@ pio device monitor -p /dev/<port> -b 115200
 <br><br>
 ---------
 Author: Jaime Pérez   
-Last update: 13/03/2026
+Last update: 03/12/2026
 <img src="https://github.com/jimmyperezp/Programacion_de_sistemas/blob/main/logo%20escuela.png" align="right" alt="logo industriales" width="300" height="80"/>  
 ****
