@@ -21,7 +21,7 @@ const uint8_t PIN_SS = 4;   // spi select pin
 uint8_t own_short_addr = 0; 
 uint16_t Adelay = 16580;
 
-#define DEBUG_NODE true
+#define DEBUG_NODE false
 
 /*Structs to handle devices & measurements*/
 #define MAX_MEASURES 200
@@ -75,7 +75,7 @@ unsigned long discovery_start = 0;
 const unsigned long DISCOVERY_PERIOD = 300;
 
 //To only re-discovery after a certain number of cycles: 
-#define UPDATE_DISCOVERY_ATTEMPTS 6
+#define UPDATE_DISCOVERY_ATTEMPTS 20
 static bool discovery_previously_done = false;
 uint8_t discovery_attempts = 0;
 
@@ -387,7 +387,7 @@ void tokenHandoff(uint8_t incoming_cycle_id){
             Serial.println(". Sending ACK but continuing with current task...");
         }
         transmitUnicast(MSG_TOKEN_HANDOFF_ACK,requesting_device);
-        delay(10);
+        //delay(10);
         return;
     }
 
@@ -862,7 +862,7 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
             }
         }
         transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-        delay(10);
+        //delay(10);
         return false;
     }
 
@@ -906,7 +906,7 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
              
             if(DEBUG_NODE) Serial.print(" but already received before. Only need to send ACK...");
             transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-            delay(10);
+            //delay(10);
             return false;
 
         }
@@ -914,7 +914,7 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
         else if(_wait_for_return == false){
             if(DEBUG_NODE) Serial.print(" but I wasn't waiting for it anymore. Sending ack of reception but ignoring data");
             transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-            delay(10);
+            //delay(10);
             return false;
         }
 
@@ -936,14 +936,14 @@ void modelDataReport(byte* data){
     if(n < 0){
         Serial.println("MODEL DATA REPORT RECEIVED IS MALFORMED. Ignored");
         transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device); // ACK anyway, so the son doesn't keep retrying a report that will never be accepted
-        delay(10);
+        //delay(10);
         return;
     }
     amount_received_blocks = n;
 
     // The report has been read: now the ACK can be sent (it overwrites the buffer)
     transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-    delay(10);
+    //delay(10);
 
     if(DEBUG_NODE){ Serial.print(" Blocks received: "); Serial.println(amount_received_blocks); }
 
@@ -1273,7 +1273,7 @@ void loop(){
             _wait_token_handoff_ack = false;
             num_retries = 0;
             transmitUnicast(MSG_TOKEN_HANDOFF);
-            delay(10); 
+            //delay(10); 
             
         }
          
@@ -1323,7 +1323,7 @@ void loop(){
         _wait_return_to_parent_ack = false;
         num_retries = 0;
         transmitUnicast(MSG_RETURN_TO_PARENT);
-        delay(10);
+        //delay(10);
         
     }     
     else if(state == WAIT_RETURN_TO_PARENT_ACK){

@@ -17,7 +17,7 @@ const uint8_t PIN_SS = 4;   // spi select pin
 
 #define DEBUG_COORDINATOR false
 #define READABLE_OUTPUT true        // Shows every distance of the cycle (LINKS, with reference and hop), the INACTIVE MEASURES and the IMU DATA
-#define COMPOSITION_OUTPUT true     // Shows, every cycle, the stored and observed train composition (COMPOSITION section)
+#define COMPOSITION_OUTPUT false     // Shows, every cycle, the stored and observed train composition (COMPOSITION section)
 #define RAW_DATA_OUTPUT true        // Prints every cycle a CSV row ("RAW_DATA:"). The python script will read it & build the CSVs
 #define FEATURES_OUTPUT false       // Shows the values that will "enter" the TinyML model. Only for debugging: keep it false
 #define AI_DEPLOYMENT false         // Runs the TinyML model every cycle (Edge Impulse library, installed apart). PREDICTION module of the cycle block
@@ -77,7 +77,7 @@ static bool nodes_discovered = false;
 unsigned long discovery_start = 0;
 
 //To only re-discover after certain number of cycles:
-#define UPDATE_DISCOVERY_ATTEMPTS 6
+#define UPDATE_DISCOVERY_ATTEMPTS 20
 static bool discovery_previously_done = false;
 uint8_t discovery_attempts = 0;
 
@@ -736,7 +736,7 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
              
             if(DEBUG_COORDINATOR) Serial.println(" but already received before. Only need to send ACK");
             transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-            delay(10);
+            //delay(10);
             //TODO: probar sin los delays
             return false;
 
@@ -745,7 +745,7 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
         else if(_wait_for_return == false){
             if(DEBUG_COORDINATOR) Serial.print(" but I wasn't waiting for it anymore. Sending ack of reception but ignoring data\n");
             transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-            delay(10);
+            //delay(10);
             //TODO: probar sin los delays
             return false;
         }
@@ -777,7 +777,7 @@ void modelDataReport(byte* data){
         amount_received_blocks = 0;     // readModelDataReport may have written part of the blocks: none is used
         chain_order_length = 0;
         transmitUnicast(MSG_DATA_REPORT_ACK, reporting_device); // ACK anyway, so the node doesn't keep retrying a report that will never be accepted
-        delay(10);
+        //delay(10);
         return;
     }
     amount_received_blocks = n;
@@ -800,7 +800,7 @@ void modelDataReport(byte* data){
 
     // The report has been read: now the ACK can be sent.
     transmitUnicast(MSG_DATA_REPORT_ACK, reporting_device);
-    delay(10);
+    //delay(10);
 
     _wait_for_return = false; // To restart the timer next time state is WAIT_FOR_RETURN.
     state = END_CYCLE;
@@ -1468,7 +1468,7 @@ void loop(){
         state = WAIT_TOKEN_HANDOFF_ACK;
         _wait_token_handoff_ack = false;
         transmitUnicast(MSG_TOKEN_HANDOFF);
-        delay(10);
+        //delay(10);
         
 
     }
