@@ -62,6 +62,38 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-12-03 · Salidas del coordinador por módulos y predicción "provisional" corregida
+Rama: `clasificador-estados`
+
+**Qué.** El bloque de cada ciclo (cabecera `CYCLE n | ms` y línea de cierre, sin cambios) pasa a estar hecho de módulos independientes, cada uno con su define:
+
+| Define | Módulo |
+|---|---|
+| `COMPOSITION_OUTPUT` | **COMPOSITION**: solo composición guardada y observada, comparación y evento |
+| `READABLE_OUTPUT` | **LINKS**: todas las distancias del ciclo, con columnas `DISTANCE`, `REFERENCE` y `HOP`, ordenadas por salto. Incluye las parejas de la composición (vistas o `NOT SEEN` + `unseen for N cycles`), las observadas fuera de ella (`not in composition`) y las medidas propias del coordinador a 3 o más saltos (`hop N not used by the model`). El primer dispositivo de cada pareja es el que midió |
+| | **INACTIVE MEASURES**: con la misma notación (`B2-B3`) y, si la pareja es de la composición, `unseen for N cycles` |
+| | **IMU DATA**: como antes |
+| `AI_DEPLOYMENT` | **PREDICTION**: clase ganadora (`UNCERTAIN` bajo el umbral), probabilidad de cada clase, tiempo de inferencia y aviso `provisional` |
+| `RAW_DATA_OUTPUT` | Fila `RAW_DATA:` justo después del bloque, sin cambios |
+| `FEATURES_OUTPUT` | Sin cambios; a `false`, solo para depuración |
+
+- Desaparece la sección NODE BLOCKS: lo útil (qué medidas trae cada nodo) ya se ve en LINKS.
+- Desaparece la línea suelta `AI_PREDICTION:`, que no leía ningún script. La información del modelo (nombre, versión, número de entradas) se muestra una sola vez al arrancar (`checkAIModel()`).
+- `struct LinkRow` se declara antes de la primera función: los prototipos que genera el IDE de Arduino o PlatformIO se insertan ahí y necesitan conocer el tipo.
+
+**Predicción "provisional" (para la memoria).** El modelo recibe la desviación de cada distancia respecto a su referencia. Mientras una referencia se está estableciendo, puede moverse, y las desviaciones aún no son definitivas. Por eso la predicción se marca como provisional **si alguna referencia que usa el modelo se está estableciendo**: la pareja existe, tiene medidas y su referencia aún no está fija (menos de 30 medidas). Pasa en los ~30 primeros ciclos tras arrancar y, durante un tiempo, tras un cambio de composición si las parejas nuevas no llegaron ya calibradas.
+
+Antes también la marcaban como provisional las posiciones que no existen en el tren (con menos de 5 dispositivos) y las parejas nunca vistas. Eso no es calibración (el modelo ya recibe esos casos como "no visto"), y con un tren de 4 dispositivos todas las predicciones salían provisionales. El aviso solo afecta al monitor serie: no cambia la predicción, ni las entradas del modelo, ni `RAW_DATA`.
+
+**Verificación.** Código real del coordinador compilado y ejecutado en PC:
+- Arranque, tren de 4: referencias `calibrating 5/30`, C1-B3 con `hop 3 not used by the model`, provisional.
+- Tren de 4 calibrado: todo `(fixed)`, no provisional (antes lo habría sido siempre).
+- Falta B3 (como en las placas): B2-B3 y B4-B3 `NOT SEEN` con `unseen for 2 cycles`, y en INACTIVE MEASURES con sus ciclos; C1-B3 sin ciclos.
+- Entra B3: B2-B3 y B4-B3 `not in composition` y calibrando; no provisional, porque no entran en el modelo.
+- Con `AI_DEPLOYMENT = true` y una librería de Edge Impulse simulada: casos `OK`, provisional, `UNCERTAIN` y error de `run_classifier`.
+
+**Memoria.** Capítulo 3 (tabla de salidas del coordinador y predicción provisional). **Pendiente** de pasar.
+
 ### 2026-12-02 · Dirección del nodo configurable desde fuera (PlatformIO)
 Rama: `clasificador-estados`
 

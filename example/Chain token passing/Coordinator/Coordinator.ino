@@ -17,13 +17,13 @@ const uint8_t PIN_IRQ = 34; // irq pin
 const uint8_t PIN_SS = 4;   // spi select pin
 
 #define DEBUG_COORDINATOR false
-#define READABLE_OUTPUT true        // Shows the data report of each cycle in a human readable format (NODE BLOCKS, IMU DATA & INACTIVE MEASURES sections)
+#define READABLE_OUTPUT true        // Shows every distance of the cycle (LINKS, with reference and hop), the INACTIVE MEASURES and the IMU DATA
 #define KAMADA_KAWAI_PLOTTING false // Shows a JSON file to draw the nodes using Kamada-Kawai's algorithm
 #define RX_DISTANCE_PLOTTING false  // Shows a CSV output to graph the relationship between RX power & distance
-#define COMPOSITION_OUTPUT true     // Shows, every cycle, the train composition and the state of each link (COMPOSITION and LINKS sections)
+#define COMPOSITION_OUTPUT true     // Shows, every cycle, the stored and observed train composition (COMPOSITION section)
 #define RAW_DATA_OUTPUT true        // Prints every cycle a CSV row ("RAW_DATA:"). The python script will read it & build the CSVs
-#define FEATURES_OUTPUT false       // Shows the values that will "enter" the TinyML model. Not very useful
-#define AI_DEPLOYMENT false         // Runs the TinyML model every cycle (Edge Impulse library, installed apart) and shows the predicted train status
+#define FEATURES_OUTPUT false       // Shows the values that will "enter" the TinyML model. Only for debugging: keep it false
+#define AI_DEPLOYMENT false         // Runs the TinyML model every cycle (Edge Impulse library, installed apart). PREDICTION module of the cycle block
                          
 #if AI_DEPLOYMENT
     #include <detecci_n_de_estados_inferencing.h>
@@ -45,6 +45,15 @@ uint16_t Adelay = 16580;
 
 #define MAX_MEASURES 200
 Measurement measurements[MAX_MEASURES];
+
+// One row of the LINKS section (READABLE_OUTPUT). Defined here, before any function, so the Arduino prototypes can use it
+struct LinkRow {
+    uint8_t a, b;     // Pair. The first device is the one that measured (nodes only measure downstream)
+    uint8_t hop;      // Positions between them in the chain (1 = link, 2 = two-hop pair...). 0 = unknown
+    uint8_t note;     // LINK_NOTE_*
+};
+enum { LINK_NOTE_NONE, LINK_NOTE_NOT_IN_COMPOSITION, LINK_NOTE_NOT_USED_BY_MODEL };
+
 uint8_t amount_measurements = 0;
 
 ExistingDevice Existing_devices[MAX_DEVICES];
@@ -177,6 +186,7 @@ void setup(){
     initLinkReferences(link_references);
     if(USE_TINYML_MODEL && RAW_DATA_OUTPUT) printRawHeader();
     if(USE_TINYML_MODEL && FEATURES_OUTPUT) printFeaturesHeader();
+    if(USE_TINYML_MODEL && AI_DEPLOYMENT) checkAIModel();
     last_cycle_end_time = millis();
 
     state = DISCOVERY;
@@ -882,42 +892,58 @@ void showRXDistData(){
 
 }
 
+// Only with AI_DEPLOYMENT: checked once in setup(). If the model's inputs don't match the 25 features, no prediction is made
+bool ai_model_ok = false;
+
+void checkAIModel(){
+
+    // Model information, shown once at startup (outside the cycle blocks)
+    #if AI_DEPLOYMENT
+        ai_model_ok = (EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE == NUM_FEATURES);
+        Serial.print("AI model: \""); Serial.print(EI_CLASSIFIER_PROJECT_NAME);
+        Serial.print("\" (project "); Serial.print(EI_CLASSIFIER_PROJECT_ID);
+        Serial.print(", deploy v"); Serial.print(EI_CLASSIFIER_PROJECT_DEPLOY_VERSION);
+        Serial.print("). Inputs expected: "); Serial.print(EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE);
+        Serial.print(" | computed: "); Serial.println(NUM_FEATURES);
+        if(!ai_model_ok) Serial.println("ERROR: the model library doesn't match the 25 features. Predictions disabled.");
+    #endif
+}
+
+bool referencesCalibrating(){
+
+    // True if a reference used by the model is still being established: the pair exists, has measures, and its
+    // reference isn't fixed yet (fewer than LINK_REF_SAMPLES). Positions that don't exist in the train (shorter than
+    // RAW_VEHICLES) and pairs never seen are NOT calibrating: the model already gets them as "not seen".
+    for(int step = 1; step <= 2; step++){                       // step 1: links (i, i+1); step 2: pairs (i, i+2)
+        for(int i = 0; i + step < RAW_VEHICLES; i++){
+            if(!cycle_row.position_used[i] || !cycle_row.position_used[i+step]) continue;
+            LinkReference* ref = findLinkReference(link_references, cycle_row.ids[i], cycle_row.ids[i+step]);
+            if(ref != nullptr && !ref->fixed && ref->num_samples > 0) return true;
+        }
+    }
+    return false;
+}
+
 void showAIPrediction(){
 
-    #if AI_DEPLOYMENT
-        // Runs the model with this cycle's 25 features (model_features, computed in processCycle()).
-        // The standard scaler normalization trained in Edge Impulse is part of the exported model:
-        // the features are passed exactly as they are computed, like in the training CSVs.
+    // PREDICTION module of the cycle block. Runs the model with this cycle's 25 features (model_features,
+    // computed in processCycle()). The standard scaler normalization trained in Edge Impulse is part of the
+    // exported model: the features are passed exactly as they are computed, like in the training CSVs.
 
-        static bool size_checked = false, size_ok = false;
-        if(!size_checked){
-            size_checked = true;
-            size_ok = (EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE == NUM_FEATURES);
-            Serial.print("AI model: \""); Serial.print(EI_CLASSIFIER_PROJECT_NAME);
-            Serial.print("\" (project "); Serial.print(EI_CLASSIFIER_PROJECT_ID);
-            Serial.print(", deploy v"); Serial.print(EI_CLASSIFIER_PROJECT_DEPLOY_VERSION);
-            Serial.print("). Inputs expected: "); Serial.print(EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE);
-            Serial.print(" | computed: "); Serial.println(NUM_FEATURES);
-            if(!size_ok) Serial.println("ERROR: the model in src/ doesn't match the 25 features. Predictions disabled.");
-        }
-        if(!size_ok) return;
+    #if AI_DEPLOYMENT
+        Serial.print("\n PREDICTION     ");
+        if(!ai_model_ok){ Serial.println("disabled (the model inputs don't match the 25 features)"); return; }
 
         signal_t signal;
         int err = numpy::signal_from_buffer(model_features, EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE, &signal);
-        if(err != 0){
-            Serial.println("ERROR: the signal for the model couldn't be created");
-            return;
-        }
+        if(err != 0){ Serial.println("ERROR: the signal for the model couldn't be created"); return; }
 
         ei_impulse_result_t result = {0};
         unsigned long start_us = micros();
         EI_IMPULSE_ERROR ei_err = run_classifier(&signal, &result, false);
         unsigned long inference_us = micros() - start_us;
 
-        if(ei_err != EI_IMPULSE_OK){
-            Serial.print("ERROR: run_classifier failed ("); Serial.print((int)ei_err); Serial.println(")");
-            return;
-        }
+        if(ei_err != EI_IMPULSE_OK){ Serial.print("ERROR: run_classifier failed ("); Serial.print((int)ei_err); Serial.println(")"); return; }
 
         // Winning class. Below the confidence threshold set in Edge Impulse, it is reported as UNCERTAIN
         size_t best = 0;
@@ -926,26 +952,17 @@ void showAIPrediction(){
         }
         bool confident = result.classification[best].value >= EI_CLASSIFIER_THRESHOLD;
 
-        // While a reference of the model's links or two-hop pairs is still calibrating, the deviations aren't final yet
-        bool calibrating = false;
-        for(int step = 1; step <= 2; step++){                       // step 1: links (i, i+1); step 2: pairs (i, i+2)
-            for(int i = 0; i + step < RAW_VEHICLES; i++){
-                if(!cycle_row.position_used[i] || !cycle_row.position_used[i+step]){ calibrating = true; continue; }
-                LinkReference* ref = findLinkReference(link_references, cycle_row.ids[i], cycle_row.ids[i+step]);
-                if(ref == nullptr || !ref->fixed) calibrating = true;
-            }
-        }
-
-        Serial.print("AI_PREDICTION: cycle "); Serial.print(cycle_row.cycle);
-        Serial.print(" | "); Serial.print(confident ? result.classification[best].label : "UNCERTAIN");
-        Serial.print(" |");
-        for(size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++){
-            Serial.print(" "); Serial.print(result.classification[i].label); Serial.print(" ");
-            Serial.print(result.classification[i].value * 100.0f, 1); Serial.print("%");
-        }
-        Serial.print(" | inference "); Serial.print(inference_us / 1000.0f, 2); Serial.print(" ms");
-        if(calibrating) Serial.print(" | provisional (references calibrating or composition incomplete)");
+        Serial.print(confident ? result.classification[best].label : "UNCERTAIN");
+        if(referencesCalibrating()) Serial.print("   (provisional: references calibrating)");
         Serial.println();
+
+        char cell[48];
+        for(size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++){
+            snprintf(cell, sizeof(cell), "   %-17s%5.1f %%", result.classification[i].label, result.classification[i].value * 100.0f);
+            Serial.println(cell);
+        }
+        snprintf(cell, sizeof(cell), "   %-17s%5.2f ms", "inference", inference_us / 1000.0f);
+        Serial.println(cell);
     #endif
 }
 
@@ -993,13 +1010,10 @@ void processCycle(){
         computeFeatures(cycle_row, link_references, model_features);
     }
 
-    // 4) Outputs
-    if(COMPOSITION_OUTPUT || READABLE_OUTPUT) showCycle(observed, comparison, event, cycle_duration);   // Readable block of this cycle
+    // 4) Outputs. The readable block includes the TinyML prediction (PREDICTION module) when AI_DEPLOYMENT is true
+    if(COMPOSITION_OUTPUT || READABLE_OUTPUT || (USE_TINYML_MODEL && AI_DEPLOYMENT)) showCycle(observed, comparison, event, cycle_duration);
     if(USE_TINYML_MODEL && RAW_DATA_OUTPUT) printRawRow(cycle_row);
     if(USE_TINYML_MODEL && FEATURES_OUTPUT) printFeatures(cycle_row.cycle);
-
-    // 5) TinyML model: runs with this cycle's inputs and prints the predicted train status
-    if(USE_TINYML_MODEL && AI_DEPLOYMENT) showAIPrediction();
 
     cycle_number++;
 }
@@ -1131,12 +1145,12 @@ void readImu(float acc_ms2[3]){
 
 void showCycle(const Chain &observed, ChainComparison comparison, CompositionEvent event, unsigned long cycle_duration){
 
-    // Everything about this cycle in a single block. Each measure appears only once (in LINKS):
+    // Everything about this cycle in a single block, made of independent modules:
     //   COMPOSITION        (COMPOSITION_OUTPUT): stored and observed chain, comparison and event
-    //   NODE BLOCKS        (READABLE_OUTPUT):    which measures each node sent in the data report
-    //   LINKS              (COMPOSITION_OUTPUT): distance and reference of every link and two-hop pair
-    //   IMU DATA           (READABLE_OUTPUT):    acc x, y received from each node
+    //   LINKS              (READABLE_OUTPUT):    every distance of this cycle, with its reference and hop
     //   INACTIVE MEASURES  (READABLE_OUTPUT):    measures of previous cycles not repeated in this one
+    //   IMU DATA           (READABLE_OUTPUT):    acc x, y received from each node
+    //   PREDICTION         (AI_DEPLOYMENT):      result of the TinyML model for this cycle
     // The RAW_DATA line (if enabled) is printed right after the block.
 
     char line[100];
@@ -1145,10 +1159,12 @@ void showCycle(const Chain &observed, ChainComparison comparison, CompositionEve
     Serial.println(line);
 
     if(COMPOSITION_OUTPUT) showCompositionSection(observed, comparison, event);
-    if(READABLE_OUTPUT)    showNodeBlocksSection();
-    if(COMPOSITION_OUTPUT) showLinksSection(observed);
-    if(READABLE_OUTPUT)    showImuSection();
-    if(READABLE_OUTPUT)    showInactiveSection();
+    if(READABLE_OUTPUT){
+        showLinksSection(observed);
+        showInactiveSection();
+        showImuSection();
+    }
+    if(USE_TINYML_MODEL && AI_DEPLOYMENT) showAIPrediction();
 
     Serial.println("============================================================================");
 }
@@ -1188,31 +1204,51 @@ void showCompositionSection(const Chain &observed, ChainComparison comparison, C
     }
 }
 
-void printLinkRow(uint8_t a, uint8_t b){
+/*LINKS SECTION*/
 
-    // One row of the LINKS section: pair, distance this cycle (or NOT SEEN) and, with the model data report, its reference
-    char cell[40];
+int chainPosition(const Chain &chain, uint8_t id){
+    for(int i = 0; i < chain.length; i++) if(chain.ids[i] == id) return i;
+    return -1;
+}
 
-    snprintf(cell, sizeof(cell), "   %X-%X", a, b);   // Pair name, e.g. "C1-B1"
-    Serial.print(cell);
-    for(int k = strlen(cell); k < 27; k++) Serial.print(" ");
+bool rowListed(const LinkRow *rows, int n, uint8_t a, uint8_t b){
+    for(int i = 0; i < n; i++){
+        if((rows[i].a == a && rows[i].b == b) || (rows[i].a == b && rows[i].b == a)) return true;
+    }
+    return false;
+}
 
-    int idx = activeMeasureBetween(a, b);
-    if(idx != -1) snprintf(cell, sizeof(cell), "%6.2f m     ", measurements[idx].distance);
-    else          snprintf(cell, sizeof(cell), " NOT SEEN    ");
-    Serial.print(cell);
+// Column widths of the LINKS section (header and rows use the same ones)
+#define LINKS_COL_PAIR 15
+#define LINKS_COL_DISTANCE 10
+#define LINKS_COL_REFERENCE 27
+
+void printLinkRow(const LinkRow &row){
+
+    // One row: pair, distance this cycle (or NOT SEEN), reference, hop and a note (unseen cycles, not in composition...)
+    char pair[16], distance[16], reference[40], cell[100];
+
+    snprintf(pair, sizeof(pair), "%X-%X", row.a, row.b);
+
+    int idx = activeMeasureBetween(row.a, row.b);
+    if(idx != -1) snprintf(distance, sizeof(distance), "%.2f m", measurements[idx].distance);
+    else          snprintf(distance, sizeof(distance), "NOT SEEN");
 
     // Reference (only with the model data report: the references only exist there)
-    if(!USE_TINYML_MODEL){ Serial.println(); return; }
+    LinkReference* ref = USE_TINYML_MODEL ? findLinkReference(link_references, row.a, row.b) : nullptr;
+    if(ref == nullptr || ref->num_samples == 0) snprintf(reference, sizeof(reference), "-");
+    else if(ref->fixed) snprintf(reference, sizeof(reference), "%.2f m (fixed)", ref->reference);
+    else snprintf(reference, sizeof(reference), "%.2f m (calibrating %d/%d)", ref->reference, ref->num_samples, LINK_REF_SAMPLES);
 
-    LinkReference* ref = findLinkReference(link_references, a, b);
-    if(ref == nullptr || ref->num_samples == 0){ Serial.println("no samples yet"); return; }
-
-    snprintf(cell, sizeof(cell), "%6.2f m ", ref->reference);
+    snprintf(cell, sizeof(cell), "   %-*s%*s   %-*s", LINKS_COL_PAIR - 3, pair, LINKS_COL_DISTANCE, distance,
+             LINKS_COL_REFERENCE, reference);
     Serial.print(cell);
-    if(ref->fixed) Serial.print("(fixed)");
-    else{ Serial.print("(calibrating "); Serial.print(ref->num_samples); Serial.print("/"); Serial.print(LINK_REF_SAMPLES); Serial.print(")"); }
-    if(ref->unseen_cycles > 0){
+    if(row.hop > 0){ snprintf(cell, sizeof(cell), "%3d", row.hop); Serial.print(cell); }
+    else Serial.print("  -");
+
+    if(row.note == LINK_NOTE_NOT_IN_COMPOSITION) Serial.print("   not in composition");
+    else if(row.note == LINK_NOTE_NOT_USED_BY_MODEL){ Serial.print("   hop "); Serial.print(row.hop); Serial.print(" not used by the model"); }
+    else if(idx == -1 && ref != nullptr && ref->unseen_cycles > 0){
         Serial.print("   unseen for "); Serial.print(ref->unseen_cycles);
         Serial.print(ref->unseen_cycles >= UNSEEN_CYCLES_CAP ? "+ cycles" : " cycles");
     }
@@ -1221,46 +1257,67 @@ void printLinkRow(uint8_t a, uint8_t b){
 
 void showLinksSection(const Chain &observed){
 
-    // One row per link (step 1) and per two-hop pair (step 2) of the stored composition.
-    // Then, the pairs of the observed chain that aren't in the stored composition (only if there are any).
+    // Every distance of this cycle, ordered by hop (links first, then two-hop pairs...) and, inside each hop, by chain order:
+    //   1) Links and two-hop pairs of the stored composition, seen or not (NOT SEEN + unseen cycles)
+    //   2) Links and two-hop pairs of the observed chain that aren't in the stored composition ("not in composition")
+    //   3) Any other measure received this cycle, e.g. the coordinator's own measures 3+ hops away ("hop N not used by the model")
 
     const Chain &comp = composition.current;
-
-    Serial.println("\n LINKS                     distance     reference");
+    LinkRow rows[64];   // More than enough: links + two-hop pairs + this cycle's measures (a few per device)
+    const int max_rows = sizeof(rows) / sizeof(rows[0]);
+    int n = 0;
 
     for(int step = 1; step <= 2; step++){
-        if(step == 2 && comp.length > 2) Serial.println("   Two-hop pairs (grandson):");
-        for(int i = 0; i + step < comp.length; i++) printLinkRow(comp.ids[i], comp.ids[i+step]);
-    }
-
-    bool header_printed = false;
-    for(int step = 1; step <= 2; step++){
-        for(int i = 0; i + step < observed.length; i++){
+        for(int i = 0; i + step < comp.length && n < max_rows; i++){
+            rows[n++] = {comp.ids[i], comp.ids[i+step], (uint8_t)step, LINK_NOTE_NONE};
+        }
+        for(int i = 0; i + step < observed.length && n < max_rows; i++){
             uint8_t a = observed.ids[i], b = observed.ids[i+step];
-            if(pairInComposition(comp, a, b)) continue;
-            if(!header_printed){ Serial.println("   Not in composition (observed this cycle):"); header_printed = true; }
-            printLinkRow(a, b);
+            if(rowListed(rows, n, a, b)) continue;
+            rows[n++] = {a, b, (uint8_t)step, LINK_NOTE_NOT_IN_COMPOSITION};
         }
     }
+    for(int i = 0; i < amount_measurements && n < max_rows; i++){
+        if(!measurements[i].active) continue;
+        uint8_t a = measurements[i].short_addr_origin, b = measurements[i].short_addr_dest;
+        if(rowListed(rows, n, a, b)) continue;
+        int pa = chainPosition(observed, a), pb = chainPosition(observed, b);
+        uint8_t hop = (pa != -1 && pb != -1) ? (uint8_t)abs(pb - pa) : 0;
+        rows[n++] = {a, b, hop, (uint8_t)(hop >= 3 ? LINK_NOTE_NOT_USED_BY_MODEL : LINK_NOTE_NONE)};
+    }
+
+    char header[100];
+    snprintf(header, sizeof(header), "\n %-*s%*s   %-*s%s", LINKS_COL_PAIR - 1, "LINKS", LINKS_COL_DISTANCE, "DISTANCE",
+             LINKS_COL_REFERENCE, "REFERENCE", "HOP");
+    Serial.println(header);
+    for(int hop = 1; hop <= MAX_CHAIN_LENGTH; hop++){
+        for(int i = 0; i < n; i++) if(rows[i].hop == hop) printLinkRow(rows[i]);
+    }
+    for(int i = 0; i < n; i++) if(rows[i].hop == 0) printLinkRow(rows[i]);   // Devices outside the observed chain
 }
 
-void showNodeBlocksSection(){
+void showInactiveSection(){
 
-    // Which measures each node sent in the data report (the distances are shown in LINKS)
+    // Measures of previous cycles that weren't repeated in this one (only if there are any).
+    // For the pairs of the stored composition, also how many consecutive cycles they have gone unseen.
 
-    char cell[60];
-    Serial.print("\n NODE BLOCKS ");
-    Serial.print(REPORT_TYPE == DATA_REPORT_MODEL ? "(model data report)" : "(unknown report type)");
-    Serial.print(": "); Serial.println(amount_received_blocks);
-    if(REPORT_TYPE != DATA_REPORT_MODEL) return;
+    char cell[24];
+    bool header_printed = false;
+    for(int i = 0; i < amount_measurements; i++){
+        if(measurements[i].active) continue;
+        uint8_t a = measurements[i].short_addr_origin, b = measurements[i].short_addr_dest;
+        if(!header_printed){ Serial.println("\n INACTIVE MEASURES (not repeated this cycle)"); header_printed = true; }
 
-    for(int i = 0; i < amount_received_blocks; i++){
-        NodeBlock &b = received_blocks[i];
-        snprintf(cell, sizeof(cell), "   %X  %d measures", b.addr, b.num_measures);
+        snprintf(cell, sizeof(cell), "   %X-%X", a, b);
         Serial.print(cell);
-        if(b.num_measures >= 1){ Serial.print("   son "); Serial.print(b.son_addr, HEX); }
-        else Serial.print("   (tail)");
-        if(b.num_measures == 2){ Serial.print("   grandson "); Serial.print(b.grandson_addr, HEX); }
+        if(USE_TINYML_MODEL && pairInComposition(composition.current, a, b)){
+            LinkReference* ref = findLinkReference(link_references, a, b);
+            if(ref != nullptr && ref->unseen_cycles > 0){
+                for(int k = strlen(cell); k < LINKS_COL_PAIR; k++) Serial.print(" ");
+                Serial.print("unseen for "); Serial.print(ref->unseen_cycles);
+                Serial.print(ref->unseen_cycles >= UNSEEN_CYCLES_CAP ? "+ cycles" : " cycles");
+            }
+        }
         Serial.println();
     }
 }
@@ -1270,24 +1327,13 @@ void showImuSection(){
     // Acceleration received from each node in the data report (the coordinator's own IMU isn't sent)
 
     if(REPORT_TYPE != DATA_REPORT_MODEL) return;
-    Serial.println("\n IMU DATA                  acc x, y [m/s2]");
+    char cell[48];
+    snprintf(cell, sizeof(cell), "\n %-*s%s", LINKS_COL_PAIR - 1, "IMU DATA", "acc x, y [m/s2]");
+    Serial.println(cell);
     for(int i = 0; i < amount_received_blocks; i++){
         NodeBlock &b = received_blocks[i];
-        Serial.print("   "); Serial.print(b.addr, HEX);
-        Serial.print("                      "); Serial.print(b.acc_x, 3); Serial.print(", "); Serial.println(b.acc_y, 3);
-    }
-}
-
-void showInactiveSection(){
-
-    // Measures of previous cycles that weren't repeated in this one (only if there are any)
-
-    bool header_printed = false;
-    for(int i = 0; i < amount_measurements; i++){
-        if(measurements[i].active) continue;
-        if(!header_printed){ Serial.println("\n INACTIVE MEASURES (not repeated this cycle)"); header_printed = true; }
-        Serial.print("   "); Serial.print(measurements[i].short_addr_origin, HEX);
-        Serial.print(" -> "); Serial.println(measurements[i].short_addr_dest, HEX);
+        snprintf(cell, sizeof(cell), "   %-*X%.3f, %.3f", LINKS_COL_PAIR - 3, b.addr, b.acc_x, b.acc_y);
+        Serial.println(cell);
     }
 }
 
