@@ -1234,8 +1234,10 @@ void printLinkRow(const LinkRow &row){
     if(idx != -1) snprintf(distance, sizeof(distance), "%.2f m", measurements[idx].distance);
     else          snprintf(distance, sizeof(distance), "NOT SEEN");
 
-    // Reference (only with the model data report: the references only exist there)
-    LinkReference* ref = USE_TINYML_MODEL ? findLinkReference(link_references, row.a, row.b) : nullptr;
+    // Reference (only with the model data report: the references only exist there). Pairs 3+ hops away aren't
+    // calibrated (the model doesn't use them): any reference left from an older composition is meaningless here
+    LinkReference* ref = (USE_TINYML_MODEL && row.note != LINK_NOTE_NOT_USED_BY_MODEL)
+                         ? findLinkReference(link_references, row.a, row.b) : nullptr;
     if(ref == nullptr || ref->num_samples == 0) snprintf(reference, sizeof(reference), "-");
     else if(ref->fixed) snprintf(reference, sizeof(reference), "%.2f m (fixed)", ref->reference);
     else snprintf(reference, sizeof(reference), "%.2f m (calibrating %d/%d)", ref->reference, ref->num_samples, LINK_REF_SAMPLES);

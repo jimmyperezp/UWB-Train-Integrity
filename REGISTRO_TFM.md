@@ -92,6 +92,8 @@ Antes también la marcaban como provisional las posiciones que no existen en el 
 - Entra B3: B2-B3 y B4-B3 `not in composition` y calibrando; no provisional, porque no entran en el modelo.
 - Con `AI_DEPLOYMENT = true` y una librería de Edge Impulse simulada: casos `OK`, provisional, `UNCERTAIN` y error de `run_classifier`.
 
+**Corrección (mismo día).** En las placas, C1-B2 (a 3 saltos) mostraba `1.10 m (calibrating 2/30)` sin avanzar. Era una referencia que quedaba de una composición anterior, cuando B2 estaba a 1 salto del coordinador: las parejas a 3 o más saltos no se calibran, y la entrada se queda en la tabla hasta que se reutiliza su hueco. Ahora, en las filas `hop N not used by the model`, REFERENCE es siempre `-`. Reproducido en PC (C1 > B2 al arrancar, luego C1 > B3 > B4 > B2): antes `calibrating 2/30`, ahora `-`.
+
 **Memoria.** Capítulo 3 (tabla de salidas del coordinador y predicción provisional). **Pendiente** de pasar.
 
 ### 2026-12-02 · Dirección del nodo configurable desde fuera (PlatformIO)
