@@ -357,7 +357,6 @@ upload_speed = 921600
 lib_ldf_mode = chain+
 lib_deps =
     symlink:///home/inartrans1/Documents/Jimmy/TFM/UWB-Train-Integrity
-    symlink:///home/inartrans1/snap/arduino/97/Arduino/libraries/ArduinoJson
 
 ```
 

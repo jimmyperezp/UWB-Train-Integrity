@@ -190,8 +190,6 @@ At the top of *Coordinator.ino*:
 | `RAW_DATA_OUTPUT` | `true` | One CSV row per cycle (`RAW_DATA:`) to build datasets |
 | `FEATURES_OUTPUT` | `false` | The 25 model inputs of each cycle (only for debugging) |
 | `AI_DEPLOYMENT` | `false` | Runs the TinyML model every cycle. PREDICTION module of the cycle block |
-| `KAMADA_KAWAI_PLOTTING` | `false` | JSON output for the Kamada-Kawai plotter (*extras*) |
-| `RX_DISTANCE_PLOTTING` | `false` | CSV output for the RX power-distance study (*extras*) |
 | `DEBUG_COORDINATOR` | `false` | Debug messages of the FSM |
 
 **Cycle block.** Every cycle, the coordinator prints one block made of independent modules (each one enabled by its define), followed by the `RAW_DATA` row:

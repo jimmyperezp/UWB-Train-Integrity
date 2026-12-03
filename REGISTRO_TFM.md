@@ -62,6 +62,21 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-12-03 · Limpieza: fuera las salidas Kamada-Kawai y RX-distancia (y ArduinoJson)
+Rama: `clasificador-estados`
+
+**Qué.**
+- **Coordinador:** se quitan `KAMADA_KAWAI_PLOTTING` con `showJSONData()`, `RX_DISTANCE_PLOTTING` con `showRXDistData()` y la variable `last_KK_plot_timestamp`. Con ello se va el `#include <ArduinoJson.h>`: **el coordinador ya no depende de ArduinoJson** (ni en el IDE de Arduino ni en PlatformIO).
+- Se mantienen el campo `rxPower` de cada medida y el parámetro `rx_pwr` de `logMeasure()`: están en la librería, el nodo usa la misma función y se siguen mostrando con `DEBUG_COORDINATOR`.
+- **`extras/`:** se borran `Chain Plotter (Kamada-Kawai)/`, `RX-Distance relation/` y `2D positioning plotting/`. Las dos primeras leían esas salidas; la tercera era de un ejemplo que ya no está en esta rama. Siguen en `main` y en el historial. El readme de *extras* lo indica.
+- Readme del ejemplo (tabla de defines) y bloque de PlatformIO del README principal (sin la línea de ArduinoJson) actualizados.
+
+**Por qué.** Esta rama es la del clasificador: el coordinador solo trabaja con el informe del modelo. Esas salidas no se usaban, y ArduinoJson era una dependencia más que instalar (y en PlatformIO apuntaba a una ruta del snap de Arduino que cambia con cada actualización).
+
+**Verificación.** El coordinador compila en PC **sin ninguna cabecera de ArduinoJson disponible**, con `AI_DEPLOYMENT` a `false` y a `true` (librería de Edge Impulse simulada). Las salidas del bloque de ciclo son idénticas a las de antes.
+
+**Pendiente (decidido no hacerlo ahora):** quitar `USE_TINYML_MODEL` / `REPORT_TYPE`, que en esta rama siempre valen `DATA_REPORT_MODEL`. Se verá si se diseñan otros tipos de informe.
+
 ### 2026-12-03 · Salidas del coordinador por módulos y predicción "provisional" corregida
 Rama: `clasificador-estados`
 

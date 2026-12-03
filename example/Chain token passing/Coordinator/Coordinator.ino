@@ -1,7 +1,6 @@
 /*CHAIN TOKEN PASSING --> COORDINATOR*/
 
 #include <SPI.h>
-#include <ArduinoJson.h>
 #include "DW1000Ranging.h"
 #include "DW1000.h"
 #include "composition.h"
@@ -18,8 +17,6 @@ const uint8_t PIN_SS = 4;   // spi select pin
 
 #define DEBUG_COORDINATOR false
 #define READABLE_OUTPUT true        // Shows every distance of the cycle (LINKS, with reference and hop), the INACTIVE MEASURES and the IMU DATA
-#define KAMADA_KAWAI_PLOTTING false // Shows a JSON file to draw the nodes using Kamada-Kawai's algorithm
-#define RX_DISTANCE_PLOTTING false  // Shows a CSV output to graph the relationship between RX power & distance
 #define COMPOSITION_OUTPUT true     // Shows, every cycle, the stored and observed train composition (COMPOSITION section)
 #define RAW_DATA_OUTPUT true        // Prints every cycle a CSV row ("RAW_DATA:"). The python script will read it & build the CSVs
 #define FEATURES_OUTPUT false       // Shows the values that will "enter" the TinyML model. Only for debugging: keep it false
@@ -130,7 +127,6 @@ NodeBlock received_blocks[MAX_NODE_BLOCKS];   // Blocks of the last model data r
 uint8_t amount_received_blocks = 0;
 
 /*Used to print results*/
-unsigned long last_KK_plot_timestamp = 0;       //Last moment the Kamada-Kawai (KK) plot was made.
 
 /*States used in the FSM*/
 enum State{
@@ -810,87 +806,6 @@ void modelDataReport(byte* data){
     state = END_CYCLE;
 }
 
-
-void showJSONData(){
-    //Converts data to a JSON format. This way, the python app reads the serial monitor and plots the results.
-
-    JsonDocument json_doc; //Saves up 1024 Bytes of the stack to show the JSON
-
-    //The JSON will have the next structure: 
-    /*
-    
-    {
-        "time_between_cycles": (indicates the number of ms it took to complete the current cycle)
-        "measure":[ ("[ indicates the value of this field is a list of other fields")
-            {
-                "from": (origin short address header)
-                "to":   (destiny short address header)
-                "dist": (distance value)
-                "rxpwr": (measured RX power in each measure)
-            },
-            {
-                "from":
-                "to":  
-                "dist":
-                "rxpwr":
-            }      
-        ]
-    }
-    
-    */
-
-    //1 I save the elapsed time between prints
-    unsigned long time_between_KK_prints = current_time - last_KK_plot_timestamp;
-    json_doc["time_between_cycles"] = time_between_KK_prints;
-    last_KK_plot_timestamp = current_time;
-
-    //2: I create the field "measures":
-    JsonArray measures_array = json_doc["measures"].to<JsonArray>();
-
-    for(int i = 0; i<amount_measurements;i++){
-        if(measurements[i].active){
-            
-            //3: I save each valid measure in a new object inside the "measures" field
-
-            JsonObject measure = measures_array.add<JsonObject>();
-
-            // To save the short addresses: 1 char for each character, and 1 for the ending value (\0)
-            char origin[3];
-            char destiny[3];
-
-            sprintf(origin,"%02X", measurements[i].short_addr_origin);
-            sprintf(destiny,"%02X", measurements[i].short_addr_dest);
-
-            measure["from"] = origin;
-            measure["to"] = destiny;
-            measure["dist"] = measurements[i].distance;
-            measure["rxpwr"] = measurements[i].rxPower;
-
-        }
-    }
-
-    Serial.print("JSON_DATA:");
-    serializeJson(json_doc,Serial);
-    Serial.println();
-
-}
-
-void showRXDistData(){
-
-    /*This function shows the RX Power & distance for each measurement
-    It is used to plot the RX Power - distance relationship in a graph.
-    The data is collected by a python script, which reads the Serial Monitor
-    and prepares a CSV file with the collected data.*/
-
-    Serial.print("RX_DIST_DATA:");
-    for(int i = 0; i<amount_measurements;i++){
-        if(measurements[i].active){
-            Serial.print(measurements[i].distance); Serial.print(","); Serial.print(measurements[i].rxPower); Serial.print(";");
-        }
-    }
-    Serial.println();
-
-}
 
 // Only with AI_DEPLOYMENT: checked once in setup(). If the model's inputs don't match the 25 features, no prediction is made
 bool ai_model_ok = false;
@@ -1596,9 +1511,6 @@ void loop(){
     else if(state == END_CYCLE){
 
         processCycle();            // Composition analysis + raw data row + model inputs and prediction
-
-        if(RX_DISTANCE_PLOTTING)   showRXDistData();
-        if(KAMADA_KAWAI_PLOTTING)  showJSONData();
 
         num_retries = 0; // To clear any ongoing transmission retries.
         resetMeasures(); // To clear this cycle's measures & avoid showing obsolete measures in the monitor.
