@@ -186,7 +186,7 @@ class DW1000RangingClass {
 		static byte*   getCurrentAddress()       { return _currentAddress;      }
 		static byte*   getCurrentShortAddress()  { return _currentShortAddress; }
 		static bool    getIsTransmitting()       { return _is_transmitting;     }
-		static bool    getIsDiscoveryCycle()     { return _discovery_cycle		}
+		static bool    getIsDiscoveryCycle()     { return _discovery_cycle;		}
 		
 
 		//ranging functions
@@ -349,6 +349,9 @@ class DW1000RangingClass {
 		// Decides if the device responds/initiates ranging or not.
 		static bool _ranging_enabled; 
 		
+		/*Discovery cycle*/
+		//Used to know if the node must repeat the discovery this cycle.
+		static bool _discovery_cycle;
 
 		//methods
 		static void handleSent();

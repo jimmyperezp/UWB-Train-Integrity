@@ -1387,6 +1387,7 @@ void loop(){
             if(DEBUG_COORDINATOR){Serial.println("DISCOVERING:\n");}
             _discovery = true;
             cycle_with_discovery = true;
+            DW1000Ranging.setDiscoveryCycle(true);
             nodes_discovered = false;
             discovery_start = current_time;
             DW1000Ranging.setRangingMode(DW1000RangingClass::DISCOVERY);
@@ -1537,6 +1538,7 @@ void loop(){
         
         coordinator_son = -1; //Reset to be updated on next token handoff.
         cycle_with_discovery = false;
+        DW1000Ranging.setDiscoveryCycle(false);
         if(DEBUG_COORDINATOR) Serial.print("\nEnd of cycle. Restarting process... ");
         _discovery = false;
         state = DISCOVERY;

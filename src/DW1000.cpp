@@ -1797,8 +1797,7 @@ void DW1000Class::getPrettyBytes(byte data[], char msgBuffer[], uint16_t n) {
 	b     = sprintf(msgBuffer, "Data, bytes: %d\nB: 7 6 5 4 3 2 1 0\n", n); // TODO - type
 	for(i = 0; i < n; i++) {
 		byte curByte = data[i];
-		snprintf(&msgBuffer[b++], 2, "%d", (i+1));
-		msgBuffer[b++] = (char)((i+1) & 0xFF);
+		b += sprintf(&msgBuffer[b], "%d", (i+1));   // Byte number ("1", "2", ... "12"), as many digits as needed
 		msgBuffer[b++] = ':';
 		msgBuffer[b++] = ' ';
 		for(j = 0; j < 8; j++) {
@@ -1822,8 +1821,7 @@ void DW1000Class::getPrettyBytes(byte cmd, uint16_t offset, char msgBuffer[], ui
 	b     = sprintf(msgBuffer, "Reg: 0x%02x, bytes: %d\nB: 7 6 5 4 3 2 1 0\n", cmd, n);  // TODO - tpye
 	for(i = 0; i < n; i++) {
 		byte curByte = readBuf[i];
-		snprintf(&msgBuffer[b++], 2, "%d", (i+1));
-		msgBuffer[b++] = (char)((i+1) & 0xFF);
+		b += sprintf(&msgBuffer[b], "%d", (i+1));   // Byte number ("1", "2", ... "12"), as many digits as needed
 		msgBuffer[b++] = ':';
 		msgBuffer[b++] = ' ';
 		for(j = 0; j < 8; j++) {

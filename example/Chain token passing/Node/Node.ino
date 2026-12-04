@@ -295,19 +295,12 @@ void inactiveDevice(DW1000Device *device){
     uint8_t origin_short_addr = device->getShortAddressHeader();
     Serial.print("Lost connection with device: ");
     Serial.println(origin_short_addr, HEX);
-    
-    bool node_disconnected = false;
 
     for(int i = 0; i < amount_devices; i++){
         if(Existing_devices[i].short_addr == origin_short_addr){
 
             Existing_devices[i].active = false; //sets it as inactive, but doesn's delete it.
-            
-            if(Existing_devices[i].is_node){
-                node_disconnected = true;
-                
-            }
-            
+
             if(Existing_devices[i].range_pending){
                 Existing_devices[i].range_pending = false;
                 PollUnicastFailed(); //If it was ranging, sets as failed to move on
@@ -599,7 +592,8 @@ int searchMeasure(uint8_t own_sa,uint8_t dest_sa){
     
     for (int i=0 ; i < amount_measurements ; i++){
 
-        if ((measurements[i].short_addr_origin == own_sa)&&(measurements[i].short_addr_dest == dest_sa) || (measurements[i].short_addr_origin == dest_sa)&&(measurements[i].short_addr_dest == own_sa)  ) {
+        if( ((measurements[i].short_addr_origin == own_sa)  && (measurements[i].short_addr_dest == dest_sa)) ||
+            ((measurements[i].short_addr_origin == dest_sa) && (measurements[i].short_addr_dest == own_sa)) ) {
             return i; 
             // If found, returns the index
         }
@@ -1114,7 +1108,7 @@ void loop(){
     }
     else if(state == DISCOVERY){
 
-        if(_discovery){
+        if(!_discovery){
             if(DEBUG_NODE) Serial.println("DISCOVERING:\n");
             _discovery = true;
             nodes_discovered = false;
@@ -1134,7 +1128,7 @@ void loop(){
                 if(DEBUG_NODE) Serial.println("NO NODES DISCOVERED. I am the TAIL. Returning to parent\n");
                 state = RETURN_TO_PARENT;
             }
-    }
+        }
     }
     else if(state == RANGING){
 

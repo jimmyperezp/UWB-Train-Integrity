@@ -55,10 +55,11 @@ DW1000RangingClass::RangingMode DW1000RangingClass::_ranging_mode = DW1000Rangin
 bool DW1000RangingClass:: _ranging_enabled = true;
 
 /*CYCLE ID*/
-//Used in Mesh Token passing. This saves my own current cycle_id. This is used to make sure that all of the devices receive the token in a same cycle
+//This saves my own current cycle_id. This is used to make sure that all of the devices receive the token in a same cycle
 uint8_t DW1000RangingClass::_own_cycle_id = 0; // Never changed in the CHAIN token passing (always 0). Kept for the MESH token passing.
 uint8_t DW1000RangingClass::_report_type = DATA_REPORT_MODEL; // Set by the coordinator; nodes take it from the TOKEN_HANDOFF
 uint16_t DW1000RangingClass::_rx_length = 0;
+bool DW1000RangingClass::_discovery_cycle = false;
 
 /*TWR Flags & variables*/
 
@@ -1730,7 +1731,7 @@ void DW1000RangingClass::transmitTokenHandoff(DW1000Device* device){
 	data[SHORT_MAC_LEN] = TOKEN_HANDOFF;
 	data[SHORT_MAC_LEN+1] = _own_cycle_id; 	// Reserved for the MESH token passing. In the CHAIN token passing it is always 0 and it is not used.
 	data[SHORT_MAC_LEN+2] = _report_type;  	// Type of data report the receiver (and the rest of the chain) must send
-	data[SHORT_MAC_LEN+3] = _discovery_cycle //This 4th byte only uses 1 bit. For future expansions, I can add more functionalities here and control them with different flags.
+	data[SHORT_MAC_LEN+3] = _discovery_cycle; //This 4th byte only uses 1 bit. For future expansions, I can add more functionalities here and control them with different flags.
 	transmit(data, SHORT_MAC_LEN + 4); 		// Length: [MAC (9)][type (1)][cycle_id (1)][report type (1)][discovery cycle flag (1)]
 }
 
