@@ -131,7 +131,7 @@ A reference is kept for **every pair of devices** of the composition: each link 
 - After 30 measures, the reference is **fixed** and never changes again.
 - References are stored **by pair of devices**, not by position. If the composition changes, the pairs that still exist keep their reference, and only the new ones calibrate.
 - For every pair, the module also counts how many consecutive cycles it has gone unseen (`unseen_cycles`, capped at `UNSEEN_CYCLES_CAP` = 10), another input of the model.
-- **Observed pairs outside the composition** (e.g. a new device, or one that replaces another, while the change isn't adopted): their references are calibrated too, with the same rules, and they're shown in the LINKS section under *Not in composition*. They **don't enter the model** (its inputs only come from the stored composition), but if the change is adopted they arrive already calibrated. When the table is full, their slots are the first ones to be reused.
+- **Observed pairs outside the composition** (e.g. a new device, or one that replaces another, while the change isn't adopted): their references are calibrated too, with the same rules, and they're shown in the LINKS section marked as *not in composition*. They **don't enter the model** (its inputs only come from the stored composition), but if the change is adopted they arrive already calibrated. When the table is full, their slots are the first ones to be reused.
 
 The same calibration is applied by the Python scripts that build the training datasets (*extras/AI Integration*), so the model receives the same values on the board as in training.
 
@@ -139,7 +139,7 @@ The same calibration is applied by the Python scripts that build the training da
 
 ### Model inputs and AI prediction
 
-> Files: *model_features.h* / *model_features.cpp* · Model: *src/tinyML_inferencing.h* (Edge Impulse export)
+> Files: *model_features.h* / *model_features.cpp* · Model: Edge Impulse Arduino library (`detecci_n_de_estados_inferencing.h`), installed apart
 
 Each cycle, the coordinator turns its data into the **25 inputs** of the model, in the same order as the training CSVs:
 
@@ -149,17 +149,18 @@ Each cycle, the coordinator turns its data into the **25 inputs** of the model, 
     - For each two-hop pair (`c_w2`, `w1_w3`, `w2_w4`): `seen`, `unseen_cycles`, `deviation_m`.
     - Whatever wasn't received is 0.
 
-With `AI_DEPLOYMENT` enabled, the coordinator runs the model with these inputs every cycle and prints the predicted state of the train. The first time, it checks that the model expects exactly 25 inputs; if not, predictions are disabled.
+With `AI_DEPLOYMENT` enabled, the coordinator runs the model with these inputs every cycle and shows the predicted state of the train in the PREDICTION module of the cycle block (see below). At startup, it checks that the model expects exactly 25 inputs; if not, predictions are disabled.
+
+The prediction is marked as **provisional** while any reference used by the model is still being established: the pair exists, has measures, and its reference isn't fixed yet (fewer than 30 measures). This happens in the first ~30 cycles after startup and, for a while, after a composition change if the new pairs didn't arrive already calibrated. Positions that don't exist in the train (shorter than 5 devices) and pairs never seen don't make it provisional: the model already gets them as "not seen".
 
 **Order of each cycle** (`processCycle()`, at the end of the cycle):
 
 1. Composition: build the observed chain and update the stored composition.
 2. References: update the reference and `unseen_cycles` of every pair of the composition, and the references of the observed pairs that aren't in it.
 3. Raw row and the 25 model inputs.
-4. Serial outputs.
-5. AI prediction (if enabled).
+4. Serial outputs: the cycle block (with the AI prediction, if enabled) and the `RAW_DATA` row.
 
-Steps 2, 3 and 5 only exist with `DATA_REPORT_MODEL` (`USE_TINYML_MODEL`); the composition works with any report type.
+Steps 2 and 3, and the AI prediction, only exist with `DATA_REPORT_MODEL` (`USE_TINYML_MODEL`); the composition works with any report type.
 
 <br><br>
 
@@ -173,7 +174,7 @@ Steps 2, 3 and 5 only exist with `DATA_REPORT_MODEL` (`USE_TINYML_MODEL`); the c
 | *Coordinator/model_features.h / .cpp* | Raw row in fixed positions and the 25 model inputs |
 | *Node/Node.ino* | Node FSM: ranging, token handoff to its son, building its block and forwarding the report to its parent |
 | *src/DW1000Ranging.h / .cpp* (library) | Messages, `DATA_REPORT_MODEL` format, encoding and decoding |
-| *src/tinyML_inferencing.h* and Edge Impulse folders (library) | Exported TinyML model |
+| Edge Impulse Arduino library (installed apart, not in this repository) | Exported TinyML model. Only compiled with `AI_DEPLOYMENT = true` |
 
 <br><br>
 
@@ -184,14 +185,58 @@ At the top of *Coordinator.ino*:
 | Define | Default | What it does |
 |---|---|---|
 | `REPORT_TYPE` | `DATA_REPORT_MODEL` | Report type requested to the nodes |
-| `READABLE_OUTPUT` | `true` | Each cycle in a readable format: node blocks, IMU data and inactive measures |
-| `COMPOSITION_OUTPUT` | `true` | Composition of the train and state of each link (with its reference). Observed pairs that aren't in the composition are listed apart |
+| `READABLE_OUTPUT` | `true` | LINKS, INACTIVE MEASURES and IMU DATA modules of the cycle block |
+| `COMPOSITION_OUTPUT` | `true` | COMPOSITION module of the cycle block: stored and observed composition |
 | `RAW_DATA_OUTPUT` | `true` | One CSV row per cycle (`RAW_DATA:`) to build datasets |
-| `FEATURES_OUTPUT` | `false` | The 25 model inputs of each cycle |
-| `AI_DEPLOYMENT` | `false` | Runs the TinyML model every cycle and prints the prediction |
-| `KAMADA_KAWAI_PLOTTING` | `false` | JSON output for the Kamada-Kawai plotter (*extras*) |
-| `RX_DISTANCE_PLOTTING` | `false` | CSV output for the RX power-distance study (*extras*) |
+| `FEATURES_OUTPUT` | `false` | The 25 model inputs of each cycle (only for debugging) |
+| `AI_DEPLOYMENT` | `false` | Runs the TinyML model every cycle. PREDICTION module of the cycle block |
 | `DEBUG_COORDINATOR` | `false` | Debug messages of the FSM |
+
+**Cycle block.** Every cycle, the coordinator prints one block made of independent modules (each one enabled by its define), followed by the `RAW_DATA` row:
+
+```
+=========================== CYCLE 47 | 299 ms ===========================
+ COMPOSITION                                          <- COMPOSITION_OUTPUT
+   Stored:   C1 > B4 > B2 > B3   (consolidated)
+   Observed: C1 > B4 > B2   --> missing devices
+
+                                 Cycle 7/20                   <- READABLE_OUTPUT
+
+ LINKS           DISTANCE   REFERENCE                  HOP     <- READABLE_OUTPUT
+   C1-B4           0.37 m   0.39 m (fixed)               1
+   B4-B2           1.18 m   1.16 m (fixed)               1
+   B2-B3         NOT SEEN   1.12 m (fixed)               1   unseen for 2 cycles
+   C1-B2           0.40 m   0.40 m (fixed)               2
+   B4-B3         NOT SEEN   1.07 m (fixed)               2   unseen for 2 cycles
+
+ INACTIVE MEASURES (not repeated this cycle)          <- READABLE_OUTPUT
+   B2-B3       unseen for 2 cycles
+   B4-B3       unseen for 2 cycles
+   C1-B3
+
+ IMU DATA      acc x, y [m/s2]                        <- READABLE_OUTPUT
+   B4          0.000, 0.000
+   B2          0.000, 0.000
+
+ PREDICTION     OK                                    <- AI_DEPLOYMENT
+   OK                97.4 %
+   LOST_INTEGRITY     2.6 %
+   inference         3.21 ms
+============================================================================
+RAW_DATA:47,...                                       <- RAW_DATA_OUTPUT
+```
+
+- **Cycle k/N**: position of the cycle in the coordinator's re-discovery period (`UPDATE_DISCOVERY_ATTEMPTS`). On the cycle that runs a discovery phase, `Cycle N/N. Re-discovery` (those cycles last longer). The nodes count their own periods, so their re-discoveries can land on other cycles.
+- **LINKS**: every distance of the cycle, ordered by hop. The first device of each pair is the one that measured (nodes only measure downstream). It includes the links and two-hop pairs of the stored composition (seen or not), the observed pairs that aren't in it (*not in composition*) and the coordinator's own measures 3+ hops away (*hop N not used by the model*). The node measures 3+ hops away don't travel in the report.
+- **INACTIVE MEASURES**: measures of previous cycles not repeated in this one; for the pairs of the composition, also how many cycles they have gone unseen.
+- **PREDICTION**: winning class (`UNCERTAIN` below the confidence threshold), probability of each class and inference time. `(provisional: references calibrating)` while a reference of the model is being established.
+
+At the top of *Node.ino*, `DEVICE_ADDR` sets the address of the node (a different one for each board). It can also be set from outside without editing the code, e.g. with one PlatformIO environment per board:
+
+```ini
+[env:B1]
+build_flags = '-DDEVICE_ADDR="B1:00:5B:D5:A9:9A:E2:9C"'
+```
 
 Composition, calibration and model constants are at the top of their *.h* files (`COMPOSITION_WINDOW_CYCLES`, `LINK_REF_SAMPLES`, `LINK_REF_MIN_SAMPLES`, `UNSEEN_CYCLES_CAP`). The calibration values must match the ones used by the Python scripts to build the datasets.
 

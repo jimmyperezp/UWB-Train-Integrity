@@ -55,10 +55,11 @@ DW1000RangingClass::RangingMode DW1000RangingClass::_ranging_mode = DW1000Rangin
 bool DW1000RangingClass:: _ranging_enabled = true;
 
 /*CYCLE ID*/
-//Used in Mesh Token passing. This saves my own current cycle_id. This is used to make sure that all of the devices receive the token in a same cycle
+//This saves my own current cycle_id. This is used to make sure that all of the devices receive the token in a same cycle
 uint8_t DW1000RangingClass::_own_cycle_id = 0; // Never changed in the CHAIN token passing (always 0). Kept for the MESH token passing.
 uint8_t DW1000RangingClass::_report_type = DATA_REPORT_MODEL; // Set by the coordinator; nodes take it from the TOKEN_HANDOFF
 uint16_t DW1000RangingClass::_rx_length = 0;
+bool DW1000RangingClass::_discovery_cycle = false;
 
 /*TWR Flags & variables*/
 
@@ -661,7 +662,10 @@ void DW1000RangingClass::loop() {
 			// Type of data report requested by the coordinator (mandatory field of the TOKEN_HANDOFF).
 			// It's taken by this node, and forwarded with its own token.
 			setReportType(data[SHORT_MAC_LEN+2]);
-
+			// Discovery cycle flag (set by the coordinator). It's taken by this node, and forwarded with its own token.
+    		_discovery_cycle = data[SHORT_MAC_LEN+3];
+			
+			
 			/* In the future, this section directly sends the NACK without calling the tokenHandoff Callback.
 			As of now, I still call it to debug & see in the serial monitor how this is handled. 
 			if(incoming_cycle_id == _own_cycle_id){
@@ -1258,7 +1262,7 @@ void DW1000RangingClass::transmitPoll(DW1000Device* myDistantDevice) {
 		memcpy(data+SHORT_MAC_LEN+2, myDistantDevice->getByteShortAddress(), 2);
 		
 		//4 --> Add the reply time for the targeted device
-		uint16_t replyTime = DEFAULT_REPLY_DELAY_TIME;
+		uint16_t replyTime = REPLY_TX_DELAY_US; // The responder uses it to delay its POLL_ACK and RANGE_REPORT		
 		myDistantDevice->setReplyTime(replyTime);
 		memcpy(data+SHORT_MAC_LEN+4, &replyTime, sizeof(uint16_t));
 
@@ -1280,10 +1284,11 @@ void DW1000RangingClass::transmitPollAck(DW1000Device* myDistantDevice) {
 	data[SHORT_MAC_LEN] = POLL_ACK;
 	data[SHORT_MAC_LEN+1] = _own_cycle_id; // Reserved for the MESH token passing (all devices receive the token in each cycle). In the CHAIN token passing it is always 0 and it is not used.
 
-	// delay the same amount as ranging initiator
-	DW1000Time deltaTime = DW1000Time(_replyDelayTimeUS, DW1000Time::MICROSECONDS);
 	copyShortAddress(_lastSentToShortAddress, myDistantDevice->getByteShortAddress());
-	transmit(data, deltaTime, SHORT_MAC_LEN + 2); // Length: [MAC (9)][type (1)][cycle_id (1)]
+	// Reply delay received in the POLL (REPLY_TX_DELAY_US of the initiator). 0: sent right away (its TX timestamp,
+	// timePollAckSent, is read after sending, so the range computation doesn't need it in advance)
+	if(_replyDelayTimeUS == 0) transmit(data, SHORT_MAC_LEN + 2);
+	else transmit(data, DW1000Time(_replyDelayTimeUS, DW1000Time::MICROSECONDS), SHORT_MAC_LEN + 2); // Length: [MAC (9)][type (1)][cycle_id (1)]
 }
 
 void DW1000RangingClass::transmitRange(DW1000Device* myDistantDevice) {
@@ -1353,7 +1358,7 @@ void DW1000RangingClass::transmitRange(DW1000Device* myDistantDevice) {
 
 
 		//4 --> delay sending the message and remember expected future sent timestamp
-		DW1000Time deltaTime = DW1000Time(_replyDelayTimeUS, DW1000Time::MICROSECONDS);
+		DW1000Time deltaTime = DW1000Time(RANGE_TX_DELAY_US, DW1000Time::MICROSECONDS);
 		myDistantDevice->timeRangeSent = DW1000.setDelay(deltaTime);
 
 		//5 --> ShortAddress of the device
@@ -1385,8 +1390,11 @@ void DW1000RangingClass::transmitRangeReport(DW1000Device* myDistantDevice) {
 	//We add the Range and then the RXPower
 	memcpy(data+1+SHORT_MAC_LEN, &curRange, 4);
 	memcpy(data+5+SHORT_MAC_LEN, &curRXPower, 4);
+	
 	copyShortAddress(_lastSentToShortAddress, myDistantDevice->getByteShortAddress());
-	transmit(data, DW1000Time(_replyDelayTimeUS, DW1000Time::MICROSECONDS), SHORT_MAC_LEN + 9); // Length: [MAC (9)][type (1)][range, float (4)][RX power, float (4)]
+		// 0: sent right away (it only carries the result)
+	if(_replyDelayTimeUS == 0) transmit(data, SHORT_MAC_LEN + 9);
+	else transmit(data, DW1000Time(_replyDelayTimeUS, DW1000Time::MICROSECONDS), SHORT_MAC_LEN + 9); // Length: [MAC (9)][type (1)][range, float (4)][RX power, float (4)]	
 }
 
 void DW1000RangingClass::transmitRangeFailed(DW1000Device* myDistantDevice) {
@@ -1687,7 +1695,7 @@ uint16_t DW1000RangingClass::encodeDistance(float distance_m){
 	float cm = distance_m * 100.0f;
 	if(cm < 0.0f) cm = 0.0f;
 	if(cm > 65535.0f) cm = 65535.0f;
-	return (uint16_t)cm;
+	return (uint16_t)lroundf(cm);
 }
 
 
@@ -1727,7 +1735,8 @@ void DW1000RangingClass::transmitTokenHandoff(DW1000Device* device){
 	data[SHORT_MAC_LEN] = TOKEN_HANDOFF;
 	data[SHORT_MAC_LEN+1] = _own_cycle_id; 	// Reserved for the MESH token passing. In the CHAIN token passing it is always 0 and it is not used.
 	data[SHORT_MAC_LEN+2] = _report_type;  	// Type of data report the receiver (and the rest of the chain) must send
-	transmit(data, SHORT_MAC_LEN + 3); 		// Length: [MAC (9)][type (1)][cycle_id (1)][report type (1)]
+	data[SHORT_MAC_LEN+3] = _discovery_cycle; //This 4th byte only uses 1 bit. For future expansions, I can add more functionalities here and control them with different flags.
+	transmit(data, SHORT_MAC_LEN + 4); 		// Length: [MAC (9)][type (1)][cycle_id (1)][report type (1)][discovery cycle flag (1)]
 }
 
 void DW1000RangingClass::transmitTokenHandoffAck(DW1000Device* device){

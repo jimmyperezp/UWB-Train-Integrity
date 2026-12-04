@@ -76,6 +76,10 @@
 //Default timing values: 
 #define DEFAULT_RESET_PERIOD 3000 		// [mS]
 #define DEFAULT_REPLY_DELAY_TIME 8000 	// [uS]
+#define RANGE_TX_DELAY_US        3000 	// [uS] Delay of the unicast RANGE. It carries its own TX timestamp, so it must be sent
+                                       	//      delayed. Min ~3000: preamble (~2.1 ms at 110 kbps / 2048) + SPI writes
+#define REPLY_TX_DELAY_US        3000 	// [uS] Delay of POLL_ACK and RANGE_REPORT (sent to the responder inside the POLL).
+                                       	//      Gives the initiator time to go back to RX. Min ~3000 while they're sent delayed
 #define DEFAULT_TIMER_DELAY 80			// [mS]
 #define TX_WATCHDOG_TIMEOUT 150 		// [mS]. Used to check if a transmision is stuck for more than this period.
 
@@ -174,7 +178,7 @@ class DW1000RangingClass {
 		static void setResetPeriod(uint32_t resetPeriod)    { _resetPeriod = resetPeriod; }
 		static void setRangingMode(RangingMode mode)        { _ranging_mode = mode; }
 		static void setEnableRanging(bool ranging_enabled)	{ _ranging_enabled = ranging_enabled; }
-		
+		static void setDiscoveryCycle(bool discovery_cycle)	{ _discovery_cycle = discovery_cycle; }
 
 		/* Getters */
 		static uint8_t getNetworkDevicesNumber() { return _networkDevicesNumber;}
@@ -182,6 +186,7 @@ class DW1000RangingClass {
 		static byte*   getCurrentAddress()       { return _currentAddress;      }
 		static byte*   getCurrentShortAddress()  { return _currentShortAddress; }
 		static bool    getIsTransmitting()       { return _is_transmitting;     }
+		static bool    getIsDiscoveryCycle()     { return _discovery_cycle;		}
 		
 
 		//ranging functions
@@ -344,6 +349,9 @@ class DW1000RangingClass {
 		// Decides if the device responds/initiates ranging or not.
 		static bool _ranging_enabled; 
 		
+		/*Discovery cycle*/
+		//Used to know if the node must repeat the discovery this cycle.
+		static bool _discovery_cycle;
 
 		//methods
 		static void handleSent();

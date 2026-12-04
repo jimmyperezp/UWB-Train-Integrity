@@ -15,11 +15,13 @@ const uint8_t PIN_IRQ = 34; // irq pin
 const uint8_t PIN_SS = 4;   // spi select pin
 
 /*Device's own definitions*/
+#ifndef DEVICE_ADDR   // Can be set from outside (e.g. build_flags of each PlatformIO environment)
 #define DEVICE_ADDR "B2:00:5B:D5:A9:9A:E2:9C" 
+#endif
 uint8_t own_short_addr = 0; 
 uint16_t Adelay = 16580;
 
-#define DEBUG_NODE true
+#define DEBUG_NODE false
 
 /*Structs to handle devices & measurements*/
 #define MAX_MEASURES 200
@@ -72,10 +74,9 @@ static bool _discovery = false;
 unsigned long discovery_start = 0;
 const unsigned long DISCOVERY_PERIOD = 300;
 
-//To only re-discovery after a certain number of cycles: 
-#define UPDATE_DISCOVERY_ATTEMPTS 6
+//To make sure the node does a discovery on the first time it becomes an initiator.
 static bool discovery_previously_done = false;
-uint8_t discovery_attempts = 0;
+
 
 
 /*State = RANGING*/
@@ -294,19 +295,12 @@ void inactiveDevice(DW1000Device *device){
     uint8_t origin_short_addr = device->getShortAddressHeader();
     Serial.print("Lost connection with device: ");
     Serial.println(origin_short_addr, HEX);
-    
-    bool node_disconnected = false;
 
     for(int i = 0; i < amount_devices; i++){
         if(Existing_devices[i].short_addr == origin_short_addr){
 
             Existing_devices[i].active = false; //sets it as inactive, but doesn's delete it.
-            
-            if(Existing_devices[i].is_node){
-                node_disconnected = true;
-                
-            }
-            
+
             if(Existing_devices[i].range_pending){
                 Existing_devices[i].range_pending = false;
                 PollUnicastFailed(); //If it was ranging, sets as failed to move on
@@ -385,7 +379,7 @@ void tokenHandoff(uint8_t incoming_cycle_id){
             Serial.println(". Sending ACK but continuing with current task...");
         }
         transmitUnicast(MSG_TOKEN_HANDOFF_ACK,requesting_device);
-        delay(10);
+        //delay(10);
         return;
     }
 
@@ -412,7 +406,11 @@ void tokenHandoff(uint8_t incoming_cycle_id){
     if(_switch_to_initiator_pending){
         _switch_to_initiator_pending = false;
         switchToInitiator();
-        state = DISCOVERY;
+
+        bool must_discover = DW1000Ranging.getIsDiscoveryCycle() || !discovery_previously_done;
+        //Do the discovery on the same cycles as the coordinator or if it's the first time this node 
+        //turns to initiator
+        state = must_discover ? DISCOVERY : RANGING;
     }
     
     
@@ -594,7 +592,8 @@ int searchMeasure(uint8_t own_sa,uint8_t dest_sa){
     
     for (int i=0 ; i < amount_measurements ; i++){
 
-        if ((measurements[i].short_addr_origin == own_sa)&&(measurements[i].short_addr_dest == dest_sa) || (measurements[i].short_addr_origin == dest_sa)&&(measurements[i].short_addr_dest == own_sa)  ) {
+        if( ((measurements[i].short_addr_origin == own_sa)  && (measurements[i].short_addr_dest == dest_sa)) ||
+            ((measurements[i].short_addr_origin == dest_sa) && (measurements[i].short_addr_dest == own_sa)) ) {
             return i; 
             // If found, returns the index
         }
@@ -860,7 +859,7 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
             }
         }
         transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-        delay(10);
+        //delay(10);
         return false;
     }
 
@@ -904,7 +903,7 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
              
             if(DEBUG_NODE) Serial.print(" but already received before. Only need to send ACK...");
             transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-            delay(10);
+            //delay(10);
             return false;
 
         }
@@ -912,7 +911,7 @@ bool acceptIncomingReport(DW1000Device* reporting_device){
         else if(_wait_for_return == false){
             if(DEBUG_NODE) Serial.print(" but I wasn't waiting for it anymore. Sending ack of reception but ignoring data");
             transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-            delay(10);
+            //delay(10);
             return false;
         }
 
@@ -934,14 +933,14 @@ void modelDataReport(byte* data){
     if(n < 0){
         Serial.println("MODEL DATA REPORT RECEIVED IS MALFORMED. Ignored");
         transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device); // ACK anyway, so the son doesn't keep retrying a report that will never be accepted
-        delay(10);
+        //delay(10);
         return;
     }
     amount_received_blocks = n;
 
     // The report has been read: now the ACK can be sent (it overwrites the buffer)
     transmitUnicast(MSG_DATA_REPORT_ACK,reporting_device);
-    delay(10);
+    //delay(10);
 
     if(DEBUG_NODE){ Serial.print(" Blocks received: "); Serial.println(amount_received_blocks); }
 
@@ -1109,52 +1108,24 @@ void loop(){
     }
     else if(state == DISCOVERY){
 
-        if(discovery_previously_done){
-            //Only repeats discovery every UPDATE_DISCOVERY_ATTEMPTS cycles
-            discovery_attempts++;
-
-            if(DEBUG_NODE){
-                Serial.print("Discovery attempt: "); Serial.print(discovery_attempts); 
-                Serial.print("/");Serial.print(UPDATE_DISCOVERY_ATTEMPTS);
-            }
-
-            if(discovery_attempts<UPDATE_DISCOVERY_ATTEMPTS){
-                if(DEBUG_NODE){
-                    Serial.println(" No need to re-discover\n"); 
-                }
-                state = RANGING; 
-                return;
-            }
-
-            if(DEBUG_NODE) Serial.print("\nRepeating discovery --> ");
-            _discovery = false;
-            discovery_previously_done = false;
-            discovery_attempts = 0;
-        }
-
         if(!_discovery){
-            Serial.println("DISCOVERING:\n");
-            
+            if(DEBUG_NODE) Serial.println("DISCOVERING:\n");
             _discovery = true;
-            DW1000Ranging.setRangingMode(DW1000RangingClass::DISCOVERY); //Discovery is done via broadcast.
-            activateRanging();
-
             nodes_discovered = false;
             discovery_start = current_time;
+            DW1000Ranging.setRangingMode(DW1000RangingClass::DISCOVERY); // Discovery is done via broadcast.
+            activateRanging();
         }
-
-        if(_discovery && current_time - discovery_start >= DISCOVERY_PERIOD){
+        else if(current_time - discovery_start >= DISCOVERY_PERIOD){
             _discovery = false;
             discovery_previously_done = true;
-            
+
             if(nodes_discovered){
-                
+                if(DEBUG_NODE) Serial.print("\nNodes have been found. Now --> ");
                 state = RANGING;
-                if(DEBUG_NODE){Serial.print("\nNodes have been found. Now --> ");}
             }
-            
             else{
-                if(DEBUG_NODE){Serial.println("NO NODES DISCOVERED. I am the TAIL. Returning to parent\n");}
+                if(DEBUG_NODE) Serial.println("NO NODES DISCOVERED. I am the TAIL. Returning to parent\n");
                 state = RETURN_TO_PARENT;
             }
         }
@@ -1271,7 +1242,7 @@ void loop(){
             _wait_token_handoff_ack = false;
             num_retries = 0;
             transmitUnicast(MSG_TOKEN_HANDOFF);
-            delay(10); 
+            //delay(10); 
             
         }
          
@@ -1321,7 +1292,7 @@ void loop(){
         _wait_return_to_parent_ack = false;
         num_retries = 0;
         transmitUnicast(MSG_RETURN_TO_PARENT);
-        delay(10);
+        //delay(10);
         
     }     
     else if(state == WAIT_RETURN_TO_PARENT_ACK){

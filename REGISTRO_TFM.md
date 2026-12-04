@@ -62,6 +62,75 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-12-04 · Contador de redescubrimiento en el bloque de ciclo
+Rama: `clasificador-estados`
+
+**Qué.** Con `READABLE_OUTPUT`, antes de LINKS aparece, centrado en el bloque, `Cycle k/N` (`N` = `UPDATE_DISCOVERY_ATTEMPTS`). En el ciclo en que el coordinador hace discovery aparece `Cycle N/N. Re-discovery`. Una variable nueva, `cycle_with_discovery`, se activa al arrancar una fase de discovery y se borra al final del ciclo (`END_CYCLE`). Cubre también el arranque y el redescubrimiento forzado cuando no responde ningún nodo.
+
+**Por qué.** Para saber, al mirar el monitor, si un ciclo largo es de discovery (en las medidas de tiempos, los ciclos de discovery duraban 900–1100 ms frente a ~320 ms).
+
+**Verificación.** En PC, con la misma lógica de contador que el estado `DISCOVERY` de `loop()`: ciclo 1 → `Cycle 20/20. Re-discovery`; ciclos 2–20 → `Cycle 1/20` … `Cycle 19/20`; ciclo 21 → `Cycle 20/20. Re-discovery`; ciclo 22 → `Cycle 1/20`.
+
+**Limitación.** Solo refleja el discovery del coordinador. Los nodos llevan su propio contador y pueden redescubrir en otros ciclos, que también saldrán largos sin la marca.
+
+### 2026-12-03 · Limpieza: fuera las salidas Kamada-Kawai y RX-distancia (y ArduinoJson)
+Rama: `clasificador-estados`
+
+**Qué.**
+- **Coordinador:** se quitan `KAMADA_KAWAI_PLOTTING` con `showJSONData()`, `RX_DISTANCE_PLOTTING` con `showRXDistData()` y la variable `last_KK_plot_timestamp`. Con ello se va el `#include <ArduinoJson.h>`: **el coordinador ya no depende de ArduinoJson** (ni en el IDE de Arduino ni en PlatformIO).
+- Se mantienen el campo `rxPower` de cada medida y el parámetro `rx_pwr` de `logMeasure()`: están en la librería, el nodo usa la misma función y se siguen mostrando con `DEBUG_COORDINATOR`.
+- **`extras/`:** se borran `Chain Plotter (Kamada-Kawai)/`, `RX-Distance relation/` y `2D positioning plotting/`. Las dos primeras leían esas salidas; la tercera era de un ejemplo que ya no está en esta rama. Siguen en `main` y en el historial. El readme de *extras* lo indica.
+- Readme del ejemplo (tabla de defines) y bloque de PlatformIO del README principal (sin la línea de ArduinoJson) actualizados.
+
+**Por qué.** Esta rama es la del clasificador: el coordinador solo trabaja con el informe del modelo. Esas salidas no se usaban, y ArduinoJson era una dependencia más que instalar (y en PlatformIO apuntaba a una ruta del snap de Arduino que cambia con cada actualización).
+
+**Verificación.** El coordinador compila en PC **sin ninguna cabecera de ArduinoJson disponible**, con `AI_DEPLOYMENT` a `false` y a `true` (librería de Edge Impulse simulada). Las salidas del bloque de ciclo son idénticas a las de antes.
+
+**Pendiente (decidido no hacerlo ahora):** quitar `USE_TINYML_MODEL` / `REPORT_TYPE`, que en esta rama siempre valen `DATA_REPORT_MODEL`. Se verá si se diseñan otros tipos de informe.
+
+### 2026-12-03 · Salidas del coordinador por módulos y predicción "provisional" corregida
+Rama: `clasificador-estados`
+
+**Qué.** El bloque de cada ciclo (cabecera `CYCLE n | ms` y línea de cierre, sin cambios) pasa a estar hecho de módulos independientes, cada uno con su define:
+
+| Define | Módulo |
+|---|---|
+| `COMPOSITION_OUTPUT` | **COMPOSITION**: solo composición guardada y observada, comparación y evento |
+| `READABLE_OUTPUT` | **LINKS**: todas las distancias del ciclo, con columnas `DISTANCE`, `REFERENCE` y `HOP`, ordenadas por salto. Incluye las parejas de la composición (vistas o `NOT SEEN` + `unseen for N cycles`), las observadas fuera de ella (`not in composition`) y las medidas propias del coordinador a 3 o más saltos (`hop N not used by the model`). El primer dispositivo de cada pareja es el que midió |
+| | **INACTIVE MEASURES**: con la misma notación (`B2-B3`) y, si la pareja es de la composición, `unseen for N cycles` |
+| | **IMU DATA**: como antes |
+| `AI_DEPLOYMENT` | **PREDICTION**: clase ganadora (`UNCERTAIN` bajo el umbral), probabilidad de cada clase, tiempo de inferencia y aviso `provisional` |
+| `RAW_DATA_OUTPUT` | Fila `RAW_DATA:` justo después del bloque, sin cambios |
+| `FEATURES_OUTPUT` | Sin cambios; a `false`, solo para depuración |
+
+- Desaparece la sección NODE BLOCKS: lo útil (qué medidas trae cada nodo) ya se ve en LINKS.
+- Desaparece la línea suelta `AI_PREDICTION:`, que no leía ningún script. La información del modelo (nombre, versión, número de entradas) se muestra una sola vez al arrancar (`checkAIModel()`).
+- `struct LinkRow` se declara antes de la primera función: los prototipos que genera el IDE de Arduino o PlatformIO se insertan ahí y necesitan conocer el tipo.
+
+**Predicción "provisional" (para la memoria).** El modelo recibe la desviación de cada distancia respecto a su referencia. Mientras una referencia se está estableciendo, puede moverse, y las desviaciones aún no son definitivas. Por eso la predicción se marca como provisional **si alguna referencia que usa el modelo se está estableciendo**: la pareja existe, tiene medidas y su referencia aún no está fija (menos de 30 medidas). Pasa en los ~30 primeros ciclos tras arrancar y, durante un tiempo, tras un cambio de composición si las parejas nuevas no llegaron ya calibradas.
+
+Antes también la marcaban como provisional las posiciones que no existen en el tren (con menos de 5 dispositivos) y las parejas nunca vistas. Eso no es calibración (el modelo ya recibe esos casos como "no visto"), y con un tren de 4 dispositivos todas las predicciones salían provisionales. El aviso solo afecta al monitor serie: no cambia la predicción, ni las entradas del modelo, ni `RAW_DATA`.
+
+**Verificación.** Código real del coordinador compilado y ejecutado en PC:
+- Arranque, tren de 4: referencias `calibrating 5/30`, C1-B3 con `hop 3 not used by the model`, provisional.
+- Tren de 4 calibrado: todo `(fixed)`, no provisional (antes lo habría sido siempre).
+- Falta B3 (como en las placas): B2-B3 y B4-B3 `NOT SEEN` con `unseen for 2 cycles`, y en INACTIVE MEASURES con sus ciclos; C1-B3 sin ciclos.
+- Entra B3: B2-B3 y B4-B3 `not in composition` y calibrando; no provisional, porque no entran en el modelo.
+- Con `AI_DEPLOYMENT = true` y una librería de Edge Impulse simulada: casos `OK`, provisional, `UNCERTAIN` y error de `run_classifier`.
+
+**Corrección (mismo día).** En las placas, C1-B2 (a 3 saltos) mostraba `1.10 m (calibrating 2/30)` sin avanzar. Era una referencia que quedaba de una composición anterior, cuando B2 estaba a 1 salto del coordinador: las parejas a 3 o más saltos no se calibran, y la entrada se queda en la tabla hasta que se reutiliza su hueco. Ahora, en las filas `hop N not used by the model`, REFERENCE es siempre `-`. Reproducido en PC (C1 > B2 al arrancar, luego C1 > B3 > B4 > B2): antes `calibrating 2/30`, ahora `-`.
+
+**Memoria.** Capítulo 3 (tabla de salidas del coordinador y predicción provisional). **Pendiente** de pasar.
+
+### 2026-12-02 · Dirección del nodo configurable desde fuera (PlatformIO)
+Rama: `clasificador-estados`
+
+**Qué.** En `Node.ino`, `#define DEVICE_ADDR` queda dentro de `#ifndef DEVICE_ADDR … #endif`. Si la dirección llega definida desde fuera (por ejemplo, con `build_flags = '-DDEVICE_ADDR="B1:…"'` en un entorno de PlatformIO), se usa esa; si no, la del código, como siempre. También se actualizan las referencias al modelo en el readme y en el comentario de `AI_DEPLOYMENT`: ahora es una librería de Edge Impulse instalada aparte (ver commits `ee72163` y `815facc`, del autor).
+
+**Por qué.** Con PlatformIO se usa un entorno por placa (`[env:B1]`, `[env:B2]`…), cada uno con su dirección y su puerto. Así no hay que editar el código antes de programar cada nodo, y no se le puede subir a una placa la dirección de otra. Sin el `#ifndef`, el `#define` del código pisaría el de PlatformIO y todos los nodos tendrían la misma dirección.
+
+**Verificación.** Se ha pasado el bloque por el preprocesador: sin definición externa da `"B2:00:5B:D5:A9:9A:E2:9C"`, y con `-DDEVICE_ADDR="B4:…"` da la B4, sin aviso de redefinición. En el IDE de Arduino no cambia nada.
+
 ### 2026-12-02 · Registros de ensayos fuera de `datasets_procesados/` y subidos a Git
 Rama: `clasificador-estados`
 
