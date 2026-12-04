@@ -62,6 +62,30 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-12-04 · Coordinador separado en tres secciones (cadena, composición, entradas del modelo)
+Rama: `clasificador-estados`
+
+**Qué.** Reorganización sin cambios de comportamiento:
+
+| Sección | Ficheros | Recibe | Entrega |
+|---|---|---|---|
+| 1. Gestión de la cadena | `Coordinator.ino` | Radio: medidas, testigo, informes | `CycleData` |
+| 2. Composición | `composition.h/.cpp` (sin cambios) | Orden de la cadena de `CycleData` | Composición guardada, comparación, evento |
+| 3. Entradas del modelo | `model_inputs.h/.cpp` (nuevo), con `link_references` y `model_features` | `CycleData` + composición | Referencias, fila `RAW_DATA`, 25 entradas |
+
+- **`cycle_data.h/.cpp` (nuevo):** estructura `CycleData` con los datos de cada ciclo (número, duración, coordinador, hijo, orden de la cadena, medidas, bloques del informe, IMU propia) y dos búsquedas (`cycleMeasureBetween()`, `cycleBlockOf()`). La rellena `collectCycleData()` en `processCycle()`.
+- **`model_inputs.h/.cpp` (nuevo):** se llevan aquí, desde `Coordinator.ino`, `updateCompositionLinks()`, `updateObservedExtraLinks()`, `buildRawRow()` y `referencesCalibrating()`. El módulo guarda su propio estado (tabla de referencias, fila y entradas) y da acceso con `modelRow()`, `modelFeatures()`, `findModelReference()` y `modelReferencesCalibrating()`. Ya no lee variables del coordinador.
+- `Coordinator.ino` deja de tener `link_references`, `cycle_row`, `model_features` y `searchBlock()`. `processCycle()` queda en cuatro pasos: datos del ciclo → composición → entradas del modelo → salidas.
+- Dependencias: la sección 1 no usa las otras dos; la 3 necesita la 2 (el modelo exige un orden estable de posiciones); la 2 funciona sin la 3.
+
+**Por qué.** Para que cada parte dependa solo de sí misma y de lo que recibe: se puede probar, explicar y cambiar por separado (por ejemplo, otro tipo de informe solo toca la sección 1).
+
+**Verificación.** Banco de pruebas en PC que alimenta `processCycle()` con los datos de la sección 1 durante 82 ciclos: arranque y consolidación, ciclos de discovery, tren calibrado, falta un vagón, ciclo sin informe, predicción incierta y con error, y entrada de un vagón nuevo. Todas las salidas activadas (COMPOSITION, READABLE, RAW_DATA, FEATURES). La salida antes y después de la reorganización es **idéntica carácter a carácter**, sin modelo (2151 líneas) y con `AI_DEPLOYMENT` y librería de Edge Impulse simulada (2559 líneas).
+
+**Pendiente.**
+- Las salidas por el monitor serie siguen en `Coordinator.ino` (capa final; se pueden llevar a su propio fichero).
+- Filtrado de medidas (medir solo con el hijo y el nieto del ciclo anterior fuera de los ciclos de discovery): diseñado y aplazado; con la cadena actual de 4 dispositivos apenas influye.
+
 ### 2026-12-04 · Contador de redescubrimiento en el bloque de ciclo
 Rama: `clasificador-estados`
 

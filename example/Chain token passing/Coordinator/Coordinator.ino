@@ -3,9 +3,9 @@
 #include <SPI.h>
 #include "DW1000Ranging.h"
 #include "DW1000.h"
-#include "composition.h"
-#include "link_references.h"
-#include "model_features.h"
+#include "cycle_data.h"       // 1. Chain token passing --> data of the cycle, handed to the other modules
+#include "composition.h"      // 2. Composition
+#include "model_inputs.h"     // 3. Model inputs: references, RAW_DATA row and the 25 inputs
 
 #define SPI_SCK 18
 #define SPI_MISO 19
@@ -117,11 +117,6 @@ unsigned long last_cycle_end_time = 0; // To measure each cycle's real duration
 uint8_t chain_order[MAX_DEVICES];      // Nodes of this cycle in the order of the train, without the coordinator. This is extracted from the data report received (built in order)
 uint8_t chain_order_length = 0;
 
-/*Link references & model features (see link_references.h and model_features.h)*/
-LinkReferenceTable link_references;     // Creates a full array (12 positions) of link references. It will be filled dinamically.
-RawRow cycle_row;                       // This cycle's observation in fixed positions (printed as RAW_DATA)
-float model_features[NUM_FEATURES];     // This cycle's 25 model inputs
-
 /*Raw data row: fixed positions for RAW_VEHICLES (5) vehicles, as in the simulator's raw CSV*/
 const char* RAW_POSITION_NAMES[RAW_VEHICLES] = {"c", "w1", "w2", "w3", "w4"};   // c = coordinator, w = wagon
 const char* RAW_IMU_AXES[2] = {"acc_x_ms2", "acc_y_ms2"};   // The only axes that travel in the model data report
@@ -186,7 +181,7 @@ void setup(){
     own_short_addr = getOwnShortAddressHeader();
 
     initComposition(composition);
-    initLinkReferences(link_references);
+    initModelInputs();
     if(USE_TINYML_MODEL && RAW_DATA_OUTPUT) printRawHeader();
     if(USE_TINYML_MODEL && FEATURES_OUTPUT) printFeaturesHeader();
     if(USE_TINYML_MODEL && AI_DEPLOYMENT) checkAIModel();
@@ -827,24 +822,9 @@ void checkAIModel(){
     #endif
 }
 
-bool referencesCalibrating(){
-
-    // True if a reference used by the model is still being established: the pair exists, has measures, and its
-    // reference isn't fixed yet (fewer than LINK_REF_SAMPLES). Positions that don't exist in the train (shorter than
-    // RAW_VEHICLES) and pairs never seen are NOT calibrating: the model already gets them as "not seen".
-    for(int step = 1; step <= 2; step++){                       // step 1: links (i, i+1); step 2: pairs (i, i+2)
-        for(int i = 0; i + step < RAW_VEHICLES; i++){
-            if(!cycle_row.position_used[i] || !cycle_row.position_used[i+step]) continue;
-            LinkReference* ref = findLinkReference(link_references, cycle_row.ids[i], cycle_row.ids[i+step]);
-            if(ref != nullptr && !ref->fixed && ref->num_samples > 0) return true;
-        }
-    }
-    return false;
-}
-
 void showAIPrediction(){
 
-    // PREDICTION module of the cycle block. Runs the model with this cycle's 25 features (model_features,
+    // PREDICTION module of the cycle block. Runs the model with this cycle's 25 features (modelFeatures(),
     // computed in processCycle()). The standard scaler normalization trained in Edge Impulse is part of the
     // exported model: the features are passed exactly as they are computed, like in the training CSVs.
 
@@ -853,7 +833,7 @@ void showAIPrediction(){
         if(!ai_model_ok){ Serial.println("disabled (the model inputs don't match the 25 features)"); return; }
 
         signal_t signal;
-        int err = numpy::signal_from_buffer(model_features, EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE, &signal);
+        int err = numpy::signal_from_buffer(modelFeatures(), EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE, &signal);
         if(err != 0){ Serial.println("ERROR: the signal for the model couldn't be created"); return; }
 
         ei_impulse_result_t result = {0};
@@ -871,7 +851,7 @@ void showAIPrediction(){
         bool confident = result.classification[best].value >= EI_CLASSIFIER_THRESHOLD;
 
         Serial.print(confident ? result.classification[best].label : "UNCERTAIN");
-        if(referencesCalibrating()) Serial.print("   (provisional: references calibrating)");
+        if(modelReferencesCalibrating()) Serial.print("   (provisional: references calibrating)");
         Serial.println();
 
         char cell[48];
@@ -889,147 +869,56 @@ void showAIPrediction(){
 
 void processCycle(){
 
-    // Runs once per cycle, at END_CYCLE, before the measures are cleared.
+    // Runs once per cycle, at END_CYCLE, before the measures are cleared. The three sections of the coordinator:
+    //   1) Chain token passing (this file): gathers this cycle's data (CycleData)
+    //   2) Composition (composition.h): observed chain --> stored composition, comparison and event
+    //   3) Model inputs (model_inputs.h), only with the model data report: references, RAW_DATA row and the 25 inputs
+    // Then, the outputs (serial monitor) show the results.
 
     unsigned long cycle_end_time = millis();
     unsigned long cycle_duration = cycle_end_time - last_cycle_end_time;
     last_cycle_end_time = cycle_end_time;
 
-    /*processCycle does the following tasks: 
-    
-        -  Builds the composition seen in this cycle, and checks if someone's missing, if there's 
-           someone new, etc (see composition.h)
+    // 1) Data of the cycle
+    CycleData data = collectCycleData(cycle_end_time, cycle_duration);
 
-        if the coordinator is using the tinyML model, then it does the following "aditional" things:
-
-            - Uses the measured distances to calculate and update the references (See references.h)
-            - Builds the raw row so that the serial monitor reader can extract the right info to build the raw CSVs
-            - Runs the AI model if the define AI_DEPLOYMENT is set as 'True'
-    */
-   
-    // 1) Composition
-    Chain observed = buildObservedChain(own_short_addr, coordinator_son, chain_order, chain_order_length);
-    /*The observed chain is made up of the order in which the report includes the measurements. 
-    This observed chain is built with the format and variable type defined in composition.h*/
-    
-    ChainComparison comparison; //This is a special type defined. It can store values such as (chain_equal, chain_missing, etc)
-    
+    // 2) Composition. The observed chain comes from the order of the report (see composition.h)
+    Chain observed = buildObservedChain(data.coordinator, data.son, data.chain_order, data.chain_order_length);
+    ChainComparison comparison;     // EQUAL, MISSING, NEW_DEVICES or REORDERED
     CompositionEvent event = updateComposition(composition, observed, comparison);
-    // Lastly, updateComposition checks if there has been any changes, devices missing, etc 
 
-    // 2) and 3) Only with the model data report (see USE_TINYML_MODEL):
-    //    references & unseen counters of every link and two-hop pair (per pair of devices), this cycle's row
-    //    in fixed positions, and the 25 model inputs computed from them.
-    //    The references MUST be updated before computeFeatures(), so the inputs include this cycle (as in Python).
-    if(USE_TINYML_MODEL){
-        updateCompositionLinks();
-        updateObservedExtraLinks(observed);   // Pairs observed this cycle that aren't in the stored composition
-        buildRawRow(cycle_row, cycle_end_time, cycle_duration);
-        computeFeatures(cycle_row, link_references, model_features);
-    }
+    // 3) Model inputs (see USE_TINYML_MODEL)
+    if(USE_TINYML_MODEL) updateModelInputs(data, composition.current, observed);
 
-    // 4) Outputs. The readable block includes the TinyML prediction (PREDICTION module) when AI_DEPLOYMENT is true
+    // Outputs. The readable block includes the TinyML prediction (PREDICTION module) when AI_DEPLOYMENT is true
     if(COMPOSITION_OUTPUT || READABLE_OUTPUT || (USE_TINYML_MODEL && AI_DEPLOYMENT)) showCycle(observed, comparison, event, cycle_duration);
-    if(USE_TINYML_MODEL && RAW_DATA_OUTPUT) printRawRow(cycle_row);
-    if(USE_TINYML_MODEL && FEATURES_OUTPUT) printFeatures(cycle_row.cycle);
+    if(USE_TINYML_MODEL && RAW_DATA_OUTPUT) printRawRow(modelRow());
+    if(USE_TINYML_MODEL && FEATURES_OUTPUT) printFeatures(modelRow().cycle);
 
     cycle_number++;
 }
 
-void updateObservedExtraLinks(const Chain &observed){
+CycleData collectCycleData(unsigned long cycle_end_time, unsigned long cycle_duration){
 
-    // Pairs of the observed chain that aren't in the stored composition (e.g. a new device, or one that replaces another):
-    // their references are calibrated too, with the same rules. This way they're shown in the LINKS section and, if the
-    // composition is adopted, they arrive already calibrated. They don't enter the model: its inputs only come from the
-    // stored composition (buildRawRow). Their table slots are the first ones to be reused (they aren't in the composition).
-    const Chain &comp = composition.current;
+    // Section 1 --> other modules: this cycle's data, pointing to the coordinator's tables (valid until resetMeasures())
+    CycleData data;
+    data.cycle = cycle_number;
+    data.end_time_ms = cycle_end_time;
+    data.duration_ms = cycle_duration;
+    data.coordinator = own_short_addr;
+    data.son = coordinator_son;
+    data.chain_order = chain_order;
+    data.chain_order_length = chain_order_length;
+    data.measurements = measurements;
+    data.amount_measurements = amount_measurements;
+    data.blocks = received_blocks;
+    data.amount_blocks = amount_received_blocks;
 
-    for(int step = 1; step <= 2; step++){                    // 1: links, 2: two-hop pairs
-        for(int i = 0; i + step < observed.length; i++){
-            uint8_t a = observed.ids[i], b = observed.ids[i+step];
-            if(pairInComposition(comp, a, b)) continue;      // Already updated by updateCompositionLinks()
-
-            int idx = activeMeasureBetween(a, b);
-            bool seen = (idx != -1);
-            float distance = seen ? measurements[idx].distance : 0.0f;
-            updateLinkReference(link_references, a, b, seen, distance, comp);
-        }
-    }
-}
-
-void updateCompositionLinks(){
-
-    // Every link of the stored composition (not only the first RAW_LINKS) keeps its reference updated,
-    // so that the composition analysis is independent of how many positions the model uses.
-    const Chain &comp = composition.current;
-
-    for(int i = 0; i + 1 < comp.length; i++){
-        int idx = activeMeasureBetween(comp.ids[i], comp.ids[i+1]);
-        bool seen = (idx != -1);
-        float distance = seen ? measurements[idx].distance : 0.0f;
-        updateLinkReference(link_references, comp.ids[i], comp.ids[i+1], seen, distance, comp);
-    }
-
-    // Two-hop pairs (a node with its grandson): same calibration as the links (first measures, when they arrive)
-    for(int i = 0; i + 2 < comp.length; i++){
-        int idx = activeMeasureBetween(comp.ids[i], comp.ids[i+2]);
-        bool seen = (idx != -1);
-        float distance = seen ? measurements[idx].distance : 0.0f;
-        updateLinkReference(link_references, comp.ids[i], comp.ids[i+2], seen, distance, comp);
-    }
-}
-
-void buildRawRow(RawRow &row, unsigned long cycle_end_time, unsigned long cycle_duration){
-
-    // Maps this cycle's measures and IMU blocks to the fixed positions (c, w1..w4) of the composition.
-
-    const Chain &comp = composition.current;
-
-    row.cycle = cycle_number;
-    row.time_ms = cycle_end_time;
-    row.duration_ms = cycle_duration;
-
-    for(int v = 0; v < RAW_VEHICLES; v++){
-        row.position_used[v] = (v < comp.length);
-        row.ids[v] = row.position_used[v] ? comp.ids[v] : 0;
-    }
-
-    // Links between consecutive positions
-    for(int i = 0; i < RAW_LINKS; i++){
-        int idx = -1;
-        if(row.position_used[i] && row.position_used[i+1]) idx = activeMeasureBetween(row.ids[i], row.ids[i+1]);
-
-        row.link_seen[i] = (idx != -1);
-        row.link_distance[i] = row.link_seen[i] ? measurements[idx].distance : 0.0f;
-    }
-
-    // Two-hop pairs (positions i and i+2): the grandson measures of the nodes, or the coordinator's own measure with w2
-    for(int i = 0; i < RAW_PAIRS; i++){
-        int idx = -1;
-        if(row.position_used[i] && row.position_used[i+2]) idx = activeMeasureBetween(row.ids[i], row.ids[i+2]);
-
-        row.pair_seen[i] = (idx != -1);
-        row.pair_distance[i] = row.pair_seen[i] ? measurements[idx].distance : 0.0f;
-    }
-
-    // IMU of each position (coordinator: its own IMU; nodes: the blocks received in the report). Only acc x and y.
-    for(int v = 0; v < RAW_VEHICLES; v++){
-
-        float acc_ms2[3] = {0.0f, 0.0f, 0.0f};
-        bool available = false;
-
-        if(v == 0){ readImu(acc_ms2); available = true; }
-        else if(row.position_used[v]){
-            int idx = searchBlock(row.ids[v]);
-            if(idx != -1){ acc_ms2[0] = received_blocks[idx].acc_x; acc_ms2[1] = received_blocks[idx].acc_y; available = true; }
-        }
-
-        row.imu_received[v] = available;
-        for(int k = 0; k < 2; k++){
-            // Rounded to the report's resolution (1 mm/s^2), so the coordinator's own values look like the nodes' ones
-            row.acc[v][k] = available ? DW1000Ranging.decodeAcc(DW1000Ranging.encodeAcc(acc_ms2[k])) : 0.0f;
-        }
-    }
+    float acc_ms2[3];
+    readImu(acc_ms2);
+    data.coordinator_acc[0] = acc_ms2[0];
+    data.coordinator_acc[1] = acc_ms2[1];
+    return data;
 }
 
 void printChain(const Chain &chain){
@@ -1043,14 +932,6 @@ int activeMeasureBetween(uint8_t a, uint8_t b){
     // Index of this cycle's measure between a and b (in any direction), or -1 if there isn't one
     int idx = searchMeasure(a, b);
     if(idx != -1 && measurements[idx].active) return idx;
-    return -1;
-}
-
-int searchBlock(uint8_t short_addr){
-    // Index of the node's block in the last model data report, or -1 if it didn't arrive
-    for(int i = 0; i < amount_received_blocks; i++){
-        if(received_blocks[i].addr == short_addr) return i;
-    }
     return -1;
 }
 
@@ -1168,7 +1049,7 @@ void printLinkRow(const LinkRow &row){
     // Reference (only with the model data report: the references only exist there). Pairs 3+ hops away aren't
     // calibrated (the model doesn't use them): any reference left from an older composition is meaningless here
     LinkReference* ref = (USE_TINYML_MODEL && row.note != LINK_NOTE_NOT_USED_BY_MODEL)
-                         ? findLinkReference(link_references, row.a, row.b) : nullptr;
+                         ? findModelReference(row.a, row.b) : nullptr;
     if(ref == nullptr || ref->num_samples == 0) snprintf(reference, sizeof(reference), "-");
     else if(ref->fixed) snprintf(reference, sizeof(reference), "%.2f m (fixed)", ref->reference);
     else snprintf(reference, sizeof(reference), "%.2f m (calibrating %d/%d)", ref->reference, ref->num_samples, LINK_REF_SAMPLES);
@@ -1244,7 +1125,7 @@ void showInactiveSection(){
         snprintf(cell, sizeof(cell), "   %X-%X", a, b);
         Serial.print(cell);
         if(USE_TINYML_MODEL && pairInComposition(composition.current, a, b)){
-            LinkReference* ref = findLinkReference(link_references, a, b);
+            LinkReference* ref = findModelReference(a, b);
             if(ref != nullptr && ref->unseen_cycles > 0){
                 for(int k = strlen(cell); k < LINKS_COL_PAIR; k++) Serial.print(" ");
                 Serial.print("unseen for "); Serial.print(ref->unseen_cycles);
@@ -1330,7 +1211,7 @@ void printFeaturesHeader(){
 
 void printFeatures(uint32_t cycle){
     Serial.print("FEATURES:"); Serial.print(cycle);
-    for(int i = 0; i < NUM_FEATURES; i++){ Serial.print(","); Serial.print(model_features[i], 6); }
+    for(int i = 0; i < NUM_FEATURES; i++){ Serial.print(","); Serial.print(modelFeatures()[i], 6); }
     Serial.println();
 }
 

@@ -153,14 +153,24 @@ With `AI_DEPLOYMENT` enabled, the coordinator runs the model with these inputs e
 
 The prediction is marked as **provisional** while any reference used by the model is still being established: the pair exists, has measures, and its reference isn't fixed yet (fewer than 30 measures). This happens in the first ~30 cycles after startup and, for a while, after a composition change if the new pairs didn't arrive already calibrated. Positions that don't exist in the train (shorter than 5 devices) and pairs never seen don't make it provisional: the model already gets them as "not seen".
 
+**Coordinator sections.** The coordinator is split in three sections, each one depending only on itself and on what it receives:
+
+| Section | Files | Input | Output |
+|---|---|---|---|
+| 1. Chain token passing | *Coordinator.ino* | Radio: measures, token, data reports | `CycleData`: this cycle's measures, report blocks, chain order, son, duration, own IMU |
+| 2. Composition | *composition.h / .cpp* | The chain order of `CycleData` | Stored composition, comparison and event |
+| 3. Model inputs | *model_inputs.h / .cpp* (with *link_references* and *model_features*) | `CycleData` + the stored composition | References, `RAW_DATA` row and the 25 inputs |
+
+Section 1 doesn't use the other two. Section 3 needs section 2 (the model needs a stable order of positions); section 2 works without section 3. The serial outputs only show their results.
+
 **Order of each cycle** (`processCycle()`, at the end of the cycle):
 
-1. Composition: build the observed chain and update the stored composition.
-2. References: update the reference and `unseen_cycles` of every pair of the composition, and the references of the observed pairs that aren't in it.
-3. Raw row and the 25 model inputs.
+1. Data of the cycle (`collectCycleData()`).
+2. Composition: build the observed chain and update the stored composition.
+3. Model inputs (`updateModelInputs()`): references of every pair of the composition and of the observed pairs that aren't in it, then the raw row and the 25 inputs.
 4. Serial outputs: the cycle block (with the AI prediction, if enabled) and the `RAW_DATA` row.
 
-Steps 2 and 3, and the AI prediction, only exist with `DATA_REPORT_MODEL` (`USE_TINYML_MODEL`); the composition works with any report type.
+Step 3, and the AI prediction, only exist with `DATA_REPORT_MODEL` (`USE_TINYML_MODEL`); the composition works with any report type.
 
 <br><br>
 
@@ -168,10 +178,12 @@ Steps 2 and 3, and the AI prediction, only exist with `DATA_REPORT_MODEL` (`USE_
 
 | File | Content |
 |---|---|
-| *Coordinator/Coordinator.ino* | Coordinator FSM: discovery, ranging, token handoff, waiting for the report, cycle processing and serial outputs |
+| *Coordinator/Coordinator.ino* | Section 1: coordinator FSM (discovery, ranging, token handoff, waiting for the report). Also the cycle processing and the serial outputs |
+| *Coordinator/cycle_data.h / .cpp* | `CycleData`: the data of each cycle, handed from section 1 to the other two |
 | *Coordinator/composition.h / .cpp* | Train composition: observed chain, comparison and update of the stored composition |
 | *Coordinator/link_references.h / .cpp* | Reference distance and unseen cycles of every pair of devices |
-| *Coordinator/model_features.h / .cpp* | Raw row in fixed positions and the 25 model inputs |
+| *Coordinator/model_inputs.h / .cpp* | Section 3: updates the references, builds the raw row and computes the 25 inputs every cycle |
+| *Coordinator/model_features.h / .cpp* | Raw row format and the 25 model inputs |
 | *Node/Node.ino* | Node FSM: ranging, token handoff to its son, building its block and forwarding the report to its parent |
 | *src/DW1000Ranging.h / .cpp* (library) | Messages, `DATA_REPORT_MODEL` format, encoding and decoding |
 | Edge Impulse Arduino library (installed apart, not in this repository) | Exported TinyML model. Only compiled with `AI_DEPLOYMENT = true` |
