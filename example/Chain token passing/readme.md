@@ -200,6 +200,8 @@ At the top of *Coordinator.ino*:
    Stored:   C1 > B4 > B2 > B3   (consolidated)
    Observed: C1 > B4 > B2   --> missing devices
 
+                                 Cycle 7/20                   <- READABLE_OUTPUT
+
  LINKS           DISTANCE   REFERENCE                  HOP     <- READABLE_OUTPUT
    C1-B4           0.37 m   0.39 m (fixed)               1
    B4-B2           1.18 m   1.16 m (fixed)               1
@@ -224,6 +226,7 @@ At the top of *Coordinator.ino*:
 RAW_DATA:47,...                                       <- RAW_DATA_OUTPUT
 ```
 
+- **Cycle k/N**: position of the cycle in the coordinator's re-discovery period (`UPDATE_DISCOVERY_ATTEMPTS`). On the cycle that runs a discovery phase, `Cycle N/N. Re-discovery` (those cycles last longer). The nodes count their own periods, so their re-discoveries can land on other cycles.
 - **LINKS**: every distance of the cycle, ordered by hop. The first device of each pair is the one that measured (nodes only measure downstream). It includes the links and two-hop pairs of the stored composition (seen or not), the observed pairs that aren't in it (*not in composition*) and the coordinator's own measures 3+ hops away (*hop N not used by the model*). The node measures 3+ hops away don't travel in the report.
 - **INACTIVE MEASURES**: measures of previous cycles not repeated in this one; for the pairs of the composition, also how many cycles they have gone unseen.
 - **PREDICTION**: winning class (`UNCERTAIN` below the confidence threshold), probability of each class and inference time. `(provisional: references calibrating)` while a reference of the model is being established.

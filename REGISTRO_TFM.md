@@ -62,6 +62,17 @@ La memoria está en el repositorio `TFM-Jaime-P-rez` (proyecto de Overleaf).
 
 *Lo más reciente primero.*
 
+### 2026-12-04 · Contador de redescubrimiento en el bloque de ciclo
+Rama: `clasificador-estados`
+
+**Qué.** Con `READABLE_OUTPUT`, antes de LINKS aparece, centrado en el bloque, `Cycle k/N` (`N` = `UPDATE_DISCOVERY_ATTEMPTS`). En el ciclo en que el coordinador hace discovery aparece `Cycle N/N. Re-discovery`. Una variable nueva, `cycle_with_discovery`, se activa al arrancar una fase de discovery y se borra al final del ciclo (`END_CYCLE`). Cubre también el arranque y el redescubrimiento forzado cuando no responde ningún nodo.
+
+**Por qué.** Para saber, al mirar el monitor, si un ciclo largo es de discovery (en las medidas de tiempos, los ciclos de discovery duraban 900–1100 ms frente a ~320 ms).
+
+**Verificación.** En PC, con la misma lógica de contador que el estado `DISCOVERY` de `loop()`: ciclo 1 → `Cycle 20/20. Re-discovery`; ciclos 2–20 → `Cycle 1/20` … `Cycle 19/20`; ciclo 21 → `Cycle 20/20. Re-discovery`; ciclo 22 → `Cycle 1/20`.
+
+**Limitación.** Solo refleja el discovery del coordinador. Los nodos llevan su propio contador y pueden redescubrir en otros ciclos, que también saldrán largos sin la marca.
+
 ### 2026-12-03 · Limpieza: fuera las salidas Kamada-Kawai y RX-distancia (y ArduinoJson)
 Rama: `clasificador-estados`
 

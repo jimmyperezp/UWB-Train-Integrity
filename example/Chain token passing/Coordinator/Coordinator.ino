@@ -80,6 +80,7 @@ unsigned long discovery_start = 0;
 #define UPDATE_DISCOVERY_ATTEMPTS 20
 static bool discovery_previously_done = false;
 uint8_t discovery_attempts = 0;
+bool cycle_with_discovery = false;  // True if this cycle ran a discovery phase (shown in the cycle block). Cleared at the end of the cycle
 
 /*State = COORDINATOR_RANGING*/
 static bool _coordinator_ranging = false;
@@ -1062,6 +1063,7 @@ void showCycle(const Chain &observed, ChainComparison comparison, CompositionEve
 
     // Everything about this cycle in a single block, made of independent modules:
     //   COMPOSITION        (COMPOSITION_OUTPUT): stored and observed chain, comparison and event
+    //   Discovery count    (READABLE_OUTPUT):    "Cycle k/UPDATE_DISCOVERY_ATTEMPTS", centered. "Re-discovery" if this cycle ran one
     //   LINKS              (READABLE_OUTPUT):    every distance of this cycle, with its reference and hop
     //   INACTIVE MEASURES  (READABLE_OUTPUT):    measures of previous cycles not repeated in this one
     //   IMU DATA           (READABLE_OUTPUT):    acc x, y received from each node
@@ -1075,6 +1077,7 @@ void showCycle(const Chain &observed, ChainComparison comparison, CompositionEve
 
     if(COMPOSITION_OUTPUT) showCompositionSection(observed, comparison, event);
     if(READABLE_OUTPUT){
+        showDiscoveryCountSection();
         showLinksSection(observed);
         showInactiveSection();
         showImuSection();
@@ -1117,6 +1120,22 @@ void showCompositionSection(const Chain &observed, ChainComparison comparison, C
         Serial.print("   WARNING: the composition has "); Serial.print(comp.length);
         Serial.print(" vehicles. Only the first "); Serial.print(RAW_VEHICLES); Serial.println(" go into RAW_DATA");
     }
+}
+
+void showDiscoveryCountSection(){
+
+    // Position of this cycle in the re-discovery period of the coordinator, centered in the block:
+    //   "Cycle k/N" on normal cycles; "Cycle N/N. Re-discovery" on the cycle that ran a discovery phase (they last longer).
+    // Only the coordinator's discovery: the nodes count their own periods, so their re-discoveries can land on other cycles.
+    char text[48];
+    if(cycle_with_discovery) snprintf(text, sizeof(text), "Cycle %d/%d. Re-discovery", UPDATE_DISCOVERY_ATTEMPTS, UPDATE_DISCOVERY_ATTEMPTS);
+    else                     snprintf(text, sizeof(text), "Cycle %d/%d", discovery_attempts, UPDATE_DISCOVERY_ATTEMPTS);
+
+    const int block_width = 76;                               // Width of the closing line of the block
+    int padding = (block_width - (int)strlen(text)) / 2;
+    Serial.println();
+    for(int k = 0; k < padding; k++) Serial.print(" ");
+    Serial.println(text);
 }
 
 /*LINKS SECTION*/
@@ -1367,6 +1386,7 @@ void loop(){
             
             if(DEBUG_COORDINATOR){Serial.println("DISCOVERING:\n");}
             _discovery = true;
+            cycle_with_discovery = true;
             nodes_discovered = false;
             discovery_start = current_time;
             DW1000Ranging.setRangingMode(DW1000RangingClass::DISCOVERY);
@@ -1516,6 +1536,7 @@ void loop(){
         resetMeasures(); // To clear this cycle's measures & avoid showing obsolete measures in the monitor.
         
         coordinator_son = -1; //Reset to be updated on next token handoff.
+        cycle_with_discovery = false;
         if(DEBUG_COORDINATOR) Serial.print("\nEnd of cycle. Restarting process... ");
         _discovery = false;
         state = DISCOVERY;
