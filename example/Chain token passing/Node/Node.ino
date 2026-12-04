@@ -74,10 +74,9 @@ static bool _discovery = false;
 unsigned long discovery_start = 0;
 const unsigned long DISCOVERY_PERIOD = 300;
 
-//To only re-discovery after a certain number of cycles: 
-#define UPDATE_DISCOVERY_ATTEMPTS 20
+//To make sure the node does a discovery on the first time it becomes an initiator.
 static bool discovery_previously_done = false;
-uint8_t discovery_attempts = 0;
+
 
 
 /*State = RANGING*/
@@ -414,7 +413,11 @@ void tokenHandoff(uint8_t incoming_cycle_id){
     if(_switch_to_initiator_pending){
         _switch_to_initiator_pending = false;
         switchToInitiator();
-        state = DISCOVERY;
+
+        bool must_discover = DW1000Ranging.getIsDiscoveryCycle() || !discovery_previously_done;
+        //Do the discovery on the same cycles as the coordinator or if it's the first time this node 
+        //turns to initiator
+        state = must_discover ? DISCOVERY : RANGING;
     }
     
     
@@ -1111,55 +1114,27 @@ void loop(){
     }
     else if(state == DISCOVERY){
 
-        if(discovery_previously_done){
-            //Only repeats discovery every UPDATE_DISCOVERY_ATTEMPTS cycles
-            discovery_attempts++;
-
-            if(DEBUG_NODE){
-                Serial.print("Discovery attempt: "); Serial.print(discovery_attempts); 
-                Serial.print("/");Serial.print(UPDATE_DISCOVERY_ATTEMPTS);
-            }
-
-            if(discovery_attempts<UPDATE_DISCOVERY_ATTEMPTS){
-                if(DEBUG_NODE){
-                    Serial.println(" No need to re-discover\n"); 
-                }
-                state = RANGING; 
-                return;
-            }
-
-            if(DEBUG_NODE) Serial.print("\nRepeating discovery --> ");
-            _discovery = false;
-            discovery_previously_done = false;
-            discovery_attempts = 0;
-        }
-
-        if(!_discovery){
-            Serial.println("DISCOVERING:\n");
-            
+        if(_discovery){
+            if(DEBUG_NODE) Serial.println("DISCOVERING:\n");
             _discovery = true;
-            DW1000Ranging.setRangingMode(DW1000RangingClass::DISCOVERY); //Discovery is done via broadcast.
-            activateRanging();
-
             nodes_discovered = false;
             discovery_start = current_time;
+            DW1000Ranging.setRangingMode(DW1000RangingClass::DISCOVERY); // Discovery is done via broadcast.
+            activateRanging();
         }
-
-        if(_discovery && current_time - discovery_start >= DISCOVERY_PERIOD){
+        else if(current_time - discovery_start >= DISCOVERY_PERIOD){
             _discovery = false;
             discovery_previously_done = true;
-            
+
             if(nodes_discovered){
-                
+                if(DEBUG_NODE) Serial.print("\nNodes have been found. Now --> ");
                 state = RANGING;
-                if(DEBUG_NODE){Serial.print("\nNodes have been found. Now --> ");}
             }
-            
             else{
-                if(DEBUG_NODE){Serial.println("NO NODES DISCOVERED. I am the TAIL. Returning to parent\n");}
+                if(DEBUG_NODE) Serial.println("NO NODES DISCOVERED. I am the TAIL. Returning to parent\n");
                 state = RETURN_TO_PARENT;
             }
-        }
+    }
     }
     else if(state == RANGING){
 

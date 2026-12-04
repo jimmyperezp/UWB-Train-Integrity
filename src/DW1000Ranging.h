@@ -178,7 +178,7 @@ class DW1000RangingClass {
 		static void setResetPeriod(uint32_t resetPeriod)    { _resetPeriod = resetPeriod; }
 		static void setRangingMode(RangingMode mode)        { _ranging_mode = mode; }
 		static void setEnableRanging(bool ranging_enabled)	{ _ranging_enabled = ranging_enabled; }
-		
+		static void setDiscoveryCycle(bool discovery_cycle)	{ _discovery_cycle = discovery_cycle; }
 
 		/* Getters */
 		static uint8_t getNetworkDevicesNumber() { return _networkDevicesNumber;}
@@ -186,6 +186,7 @@ class DW1000RangingClass {
 		static byte*   getCurrentAddress()       { return _currentAddress;      }
 		static byte*   getCurrentShortAddress()  { return _currentShortAddress; }
 		static bool    getIsTransmitting()       { return _is_transmitting;     }
+		static bool    getIsDiscoveryCycle()     { return _discovery_cycle		}
 		
 
 		//ranging functions

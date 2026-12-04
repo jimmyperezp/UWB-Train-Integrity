@@ -661,7 +661,10 @@ void DW1000RangingClass::loop() {
 			// Type of data report requested by the coordinator (mandatory field of the TOKEN_HANDOFF).
 			// It's taken by this node, and forwarded with its own token.
 			setReportType(data[SHORT_MAC_LEN+2]);
-
+			// Discovery cycle flag (set by the coordinator). It's taken by this node, and forwarded with its own token.
+    		_discovery_cycle = data[SHORT_MAC_LEN+3];
+			
+			
 			/* In the future, this section directly sends the NACK without calling the tokenHandoff Callback.
 			As of now, I still call it to debug & see in the serial monitor how this is handled. 
 			if(incoming_cycle_id == _own_cycle_id){
@@ -1727,7 +1730,8 @@ void DW1000RangingClass::transmitTokenHandoff(DW1000Device* device){
 	data[SHORT_MAC_LEN] = TOKEN_HANDOFF;
 	data[SHORT_MAC_LEN+1] = _own_cycle_id; 	// Reserved for the MESH token passing. In the CHAIN token passing it is always 0 and it is not used.
 	data[SHORT_MAC_LEN+2] = _report_type;  	// Type of data report the receiver (and the rest of the chain) must send
-	transmit(data, SHORT_MAC_LEN + 3); 		// Length: [MAC (9)][type (1)][cycle_id (1)][report type (1)]
+	data[SHORT_MAC_LEN+3] = _discovery_cycle //This 4th byte only uses 1 bit. For future expansions, I can add more functionalities here and control them with different flags.
+	transmit(data, SHORT_MAC_LEN + 4); 		// Length: [MAC (9)][type (1)][cycle_id (1)][report type (1)][discovery cycle flag (1)]
 }
 
 void DW1000RangingClass::transmitTokenHandoffAck(DW1000Device* device){
