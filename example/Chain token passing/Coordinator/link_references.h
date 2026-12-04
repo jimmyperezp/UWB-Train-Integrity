@@ -59,7 +59,7 @@ void updateLinkReference(LinkReferenceTable &table, uint8_t a, uint8_t b, bool s
 // True if a-b is a pair in use by the composition: consecutive devices (link) or two positions apart (two-hop pair)
 bool pairInComposition(const Chain &composition, uint8_t a, uint8_t b);
 /*
-This function is called inside updateModelInputs() (model_inputs.cpp), every cycle, for every pair.
+This function is called inside updateCompositionLinks(), inside processcycle(). It is called every cycle for every pair.
 Updates the references table with this cycle's observation. It receives as parameters:
 
 	- The full references table as a pointer so that its memory can be written into.
