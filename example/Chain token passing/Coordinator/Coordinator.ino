@@ -35,6 +35,10 @@ const uint8_t PIN_SS = 4;   // spi select pin
 // model data report: they are built from its format. With any other report type they are not generated and the
 // model isn't used (the composition keeps working). AI_DEPLOYMENT also has to be true for the model to run.
 
+// Column widths of the LINKS section (header and rows use the same ones)
+#define LINKS_COL_PAIR 15
+#define LINKS_COL_DISTANCE 10
+#define LINKS_COL_REFERENCE 27
 
 #define DEVICE_ADDR "C1:00:5B:D5:A9:9A:E2:9C" 
 uint8_t own_short_addr = 0; 
@@ -127,7 +131,8 @@ const char* RAW_IMU_AXES[2] = {"acc_x_ms2", "acc_y_ms2"};   // The only axes tha
 NodeBlock received_blocks[MAX_NODE_BLOCKS];   // Blocks of the last model data report (one per node, in chain order)
 uint8_t amount_received_blocks = 0;
 
-/*Used to print results*/
+// Only with AI_DEPLOYMENT: checked once in setup(). If the model's inputs don't match the 25 features, no prediction is made
+bool ai_model_ok = false;
 
 /*States used in the FSM*/
 enum State{
@@ -163,6 +168,7 @@ void logMeasure(uint8_t own_sa, uint8_t dest_sa, float dist, float rx_pwr, uint8
 
 void setup(){
 
+    Serial.setTxBufferSize(2048); //To reduce the time needed to do the prints at the end of each cycle.
     Serial.begin(115200);
     randomSeed((uint32_t)ESP.getEfuseMac());
     
@@ -260,7 +266,6 @@ void discoveredDevice(DW1000Device *device){
 
 }
 
-
 void registerDevice(DW1000Device *device){
 
     uint8_t incoming_short_addr = device->getShortAddressHeader();
@@ -354,8 +359,6 @@ void inactiveDevice(DW1000Device *device){
         }
     }
 }
-
-
 
 
 /*TOKEN HANDOFF*/
@@ -808,8 +811,7 @@ void modelDataReport(byte* data){
 }
 
 
-// Only with AI_DEPLOYMENT: checked once in setup(). If the model's inputs don't match the 25 features, no prediction is made
-bool ai_model_ok = false;
+/*AI TINYML MODEL*/
 
 void checkAIModel(){
 
@@ -1151,11 +1153,6 @@ bool rowListed(const LinkRow *rows, int n, uint8_t a, uint8_t b){
     }
     return false;
 }
-
-// Column widths of the LINKS section (header and rows use the same ones)
-#define LINKS_COL_PAIR 15
-#define LINKS_COL_DISTANCE 10
-#define LINKS_COL_REFERENCE 27
 
 void printLinkRow(const LinkRow &row){
 
